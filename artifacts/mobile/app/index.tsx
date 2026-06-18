@@ -1,7 +1,6 @@
 import { useAuth } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useEffect } from "react";
 import {
@@ -23,7 +22,15 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import Svg, {
+  Circle,
+  Defs,
+  Line,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from "react-native-svg";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const { width: W, height: H } = Dimensions.get("window");
@@ -32,14 +39,35 @@ const BLUE = "#2563EB";
 const GOLD = "#FFD166";
 const BG   = "#0D1117";
 
-// Logo build targets
 const LX = W / 2;
-const GY = H * 0.355; // gold/crown Y
-const RY = H * 0.435; // blue/R Y
+const GY = H * 0.355;
+const RY = H * 0.435;
 
 const LOGO_SIZE = Math.min(W * 0.82, 330);
 
-// ─── Deterministic star field (LCG seeded) ───────────────────────────────────
+// ─── Soccer field layout (Blue, from left) ───────────────────────────────────
+const SF_L  = W * 0.03,  SF_R = W * 0.97;
+const SF_T  = H * 0.10,  SF_B = H * 0.53;
+const SF_CX = W / 2,     SF_CY = (SF_T + SF_B) / 2;
+const SF_W  = SF_R - SF_L, SF_H = SF_B - SF_T;
+const SF_CR = SF_H * 0.15;
+const SF_PA_W = SF_W * 0.19, SF_PA_H = SF_H * 0.52;
+const SF_PA_T = SF_CY - SF_PA_H / 2, SF_PA_B = SF_CY + SF_PA_H / 2;
+const SF_GA_W = SF_W * 0.08, SF_GA_H = SF_H * 0.28;
+const SF_GA_T = SF_CY - SF_GA_H / 2, SF_GA_B = SF_CY + SF_GA_H / 2;
+
+// ─── Basketball court layout (Gold, from right) ───────────────────────────────
+const BC_L  = W * 0.04,  BC_R = W * 0.96;
+const BC_T  = H * 0.11,  BC_B = H * 0.52;
+const BC_CX = W / 2,     BC_CY = (BC_T + BC_B) / 2;
+const BC_W  = BC_R - BC_L, BC_H = BC_B - BC_T;
+const BC_CR = BC_H * 0.13;
+const BC_KEY_W = BC_W * 0.17, BC_KEY_H = BC_H * 0.42;
+const BC_KEY_T = BC_CY - BC_KEY_H / 2, BC_KEY_B = BC_CY + BC_KEY_H / 2;
+const BC_FT_R  = BC_KEY_H * 0.27;
+const BC_3P_R  = BC_H * 0.88;
+
+// ─── Deterministic star field (LCG) ──────────────────────────────────────────
 const STARS = (() => {
   const arr: Array<{ x: number; y: number; r: number; op: number; c: string }> = [];
   const palette = ["#FFFFFF", "#D4E8FF", "#FFE8CC", "#C8D8FF", "#F0F8FF"];
@@ -60,7 +88,6 @@ const STARS = (() => {
   return arr;
 })();
 
-// Bright cross-sparkle positions (hand-placed for composition)
 const SPARKLES = [
   { x: W * 0.82, y: H * 0.07 },
   { x: W * 0.12, y: H * 0.14 },
@@ -70,11 +97,24 @@ const SPARKLES = [
   { x: W * 0.45, y: H * 0.88 },
 ];
 
-// ─── Galaxy background ────────────────────────────────────────────────────────
+// ─── Galaxy background with faint sport field outlines ────────────────────────
 function GalaxyBG() {
+  // Soccer field paths for ghost background
+  const sfOuter = `M ${SF_L} ${SF_T} L ${SF_R} ${SF_T} L ${SF_R} ${SF_B} L ${SF_L} ${SF_B} Z M ${SF_CX} ${SF_T} L ${SF_CX} ${SF_B}`;
+  const sfCircle = `M ${SF_CX} ${SF_CY - SF_CR} A ${SF_CR} ${SF_CR} 0 1 1 ${SF_CX} ${SF_CY + SF_CR} A ${SF_CR} ${SF_CR} 0 1 1 ${SF_CX} ${SF_CY - SF_CR} Z`;
+  const sfLeft   = `M ${SF_L} ${SF_PA_T} L ${SF_L + SF_PA_W} ${SF_PA_T} L ${SF_L + SF_PA_W} ${SF_PA_B} L ${SF_L} ${SF_PA_B}`;
+  const sfRight  = `M ${SF_R} ${SF_PA_T} L ${SF_R - SF_PA_W} ${SF_PA_T} L ${SF_R - SF_PA_W} ${SF_PA_B} L ${SF_R} ${SF_PA_B}`;
+
+  // Basketball court paths for ghost background
+  const bcOuter = `M ${BC_L} ${BC_T} L ${BC_R} ${BC_T} L ${BC_R} ${BC_B} L ${BC_L} ${BC_B} Z M ${BC_CX} ${BC_T} L ${BC_CX} ${BC_B}`;
+  const bcCircle = `M ${BC_CX} ${BC_CY - BC_CR} A ${BC_CR} ${BC_CR} 0 1 1 ${BC_CX} ${BC_CY + BC_CR} A ${BC_CR} ${BC_CR} 0 1 1 ${BC_CX} ${BC_CY - BC_CR} Z`;
+  const bcKeyL   = `M ${BC_L} ${BC_KEY_T} L ${BC_L + BC_KEY_W} ${BC_KEY_T} L ${BC_L + BC_KEY_W} ${BC_KEY_B} L ${BC_L} ${BC_KEY_B}`;
+  const bcKeyR   = `M ${BC_R} ${BC_KEY_T} L ${BC_R - BC_KEY_W} ${BC_KEY_T} L ${BC_R - BC_KEY_W} ${BC_KEY_B} L ${BC_R} ${BC_KEY_B}`;
+  const bc3ptL   = `M ${BC_L + BC_KEY_W * 0.35} ${BC_CY - BC_3P_R * 0.74} A ${BC_3P_R} ${BC_3P_R} 0 0 1 ${BC_L + BC_KEY_W * 0.35} ${BC_CY + BC_3P_R * 0.74}`;
+  const bc3ptR   = `M ${BC_R - BC_KEY_W * 0.35} ${BC_CY + BC_3P_R * 0.74} A ${BC_3P_R} ${BC_3P_R} 0 0 1 ${BC_R - BC_KEY_W * 0.35} ${BC_CY - BC_3P_R * 0.74}`;
+
   return (
     <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
-      {/* Deep-space base gradient */}
       <LinearGradient
         colors={["#020407", "#050A10", "#080E18", "#050A10", "#020407"]}
         locations={[0, 0.15, 0.55, 0.85, 1]}
@@ -83,175 +123,75 @@ function GalaxyBG() {
 
       <Svg width={W} height={H} style={StyleSheet.absoluteFillObject}>
         <Defs>
-          {/* Purple/violet nebula — top-right */}
           <RadialGradient id="neb1" cx="78%" cy="14%" r="58%">
-            <Stop offset="0%"   stopColor="#9333EA" stopOpacity="0.32" />
-            <Stop offset="35%"  stopColor="#6D28D9" stopOpacity="0.16" />
-            <Stop offset="70%"  stopColor="#4C1D95" stopOpacity="0.05" />
+            <Stop offset="0%"   stopColor="#9333EA" stopOpacity="0.30" />
+            <Stop offset="40%"  stopColor="#6D28D9" stopOpacity="0.14" />
             <Stop offset="100%" stopColor="#4C1D95" stopOpacity="0" />
           </RadialGradient>
-          {/* Deep-blue nebula — left-center */}
           <RadialGradient id="neb2" cx="12%" cy="46%" r="52%">
-            <Stop offset="0%"   stopColor="#2563EB" stopOpacity="0.25" />
-            <Stop offset="45%"  stopColor="#1E3A8A" stopOpacity="0.09" />
+            <Stop offset="0%"   stopColor="#2563EB" stopOpacity="0.22" />
+            <Stop offset="50%"  stopColor="#1E3A8A" stopOpacity="0.08" />
             <Stop offset="100%" stopColor="#1E3A8A" stopOpacity="0" />
           </RadialGradient>
-          {/* Teal/cyan nebula — bottom-center */}
           <RadialGradient id="neb3" cx="52%" cy="94%" r="55%">
-            <Stop offset="0%"   stopColor="#0891B2" stopOpacity="0.22" />
-            <Stop offset="50%"  stopColor="#0E7490" stopOpacity="0.07" />
+            <Stop offset="0%"   stopColor="#0891B2" stopOpacity="0.20" />
+            <Stop offset="55%"  stopColor="#0E7490" stopOpacity="0.06" />
             <Stop offset="100%" stopColor="#0E7490" stopOpacity="0" />
           </RadialGradient>
-          {/* Magenta accent — top-center */}
           <RadialGradient id="neb4" cx="42%" cy="3%" r="38%">
-            <Stop offset="0%"   stopColor="#DB2777" stopOpacity="0.14" />
-            <Stop offset="60%"  stopColor="#9D174D" stopOpacity="0.04" />
+            <Stop offset="0%"   stopColor="#DB2777" stopOpacity="0.12" />
             <Stop offset="100%" stopColor="#9D174D" stopOpacity="0" />
           </RadialGradient>
-          {/* Gold warmth — around logo center */}
-          <RadialGradient id="neb5" cx="50%" cy="40%" r="30%">
-            <Stop offset="0%"   stopColor="#B45309" stopOpacity="0.10" />
+          <RadialGradient id="neb5" cx="50%" cy="38%" r="28%">
+            <Stop offset="0%"   stopColor="#B45309" stopOpacity="0.09" />
             <Stop offset="100%" stopColor="#B45309" stopOpacity="0" />
           </RadialGradient>
         </Defs>
 
-        {/* Nebula fills */}
         <Rect x={0} y={0} width={W} height={H} fill="url(#neb1)" />
         <Rect x={0} y={0} width={W} height={H} fill="url(#neb2)" />
         <Rect x={0} y={0} width={W} height={H} fill="url(#neb3)" />
         <Rect x={0} y={0} width={W} height={H} fill="url(#neb4)" />
         <Rect x={0} y={0} width={W} height={H} fill="url(#neb5)" />
 
+        {/* Faint soccer field ghost lines */}
+        <Path d={sfOuter}  fill="none" stroke={BLUE} strokeWidth={0.8} opacity={0.07} />
+        <Path d={sfCircle} fill="none" stroke={BLUE} strokeWidth={0.8} opacity={0.07} />
+        <Path d={sfLeft}   fill="none" stroke={BLUE} strokeWidth={0.8} opacity={0.07} />
+        <Path d={sfRight}  fill="none" stroke={BLUE} strokeWidth={0.8} opacity={0.07} />
+
+        {/* Faint basketball court ghost lines */}
+        <Path d={bcOuter}  fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
+        <Path d={bcCircle} fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
+        <Path d={bcKeyL}   fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
+        <Path d={bcKeyR}   fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
+        <Path d={bc3ptL}   fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
+        <Path d={bc3ptR}   fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
+
         {/* Star field */}
         {STARS.map((s, i) => (
           <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill={s.c} opacity={s.op} />
         ))}
 
-        {/* Bright 4-pointed sparkle stars */}
+        {/* Bright cross-sparkle stars */}
         {SPARKLES.map((sp, i) => (
           <React.Fragment key={`sp${i}`}>
-            <Line x1={sp.x} y1={sp.y - 5} x2={sp.x} y2={sp.y + 5}
-              stroke="#FFFFFF" strokeWidth={0.9} opacity={0.65} />
-            <Line x1={sp.x - 5} y1={sp.y} x2={sp.x + 5} y2={sp.y}
-              stroke="#FFFFFF" strokeWidth={0.9} opacity={0.65} />
-            <Line x1={sp.x - 3} y1={sp.y - 3} x2={sp.x + 3} y2={sp.y + 3}
-              stroke="#FFFFFF" strokeWidth={0.5} opacity={0.30} />
-            <Line x1={sp.x + 3} y1={sp.y - 3} x2={sp.x - 3} y2={sp.y + 3}
-              stroke="#FFFFFF" strokeWidth={0.5} opacity={0.30} />
+            <Line x1={sp.x}     y1={sp.y - 5} x2={sp.x}     y2={sp.y + 5} stroke="#FFFFFF" strokeWidth={0.9} opacity={0.65} />
+            <Line x1={sp.x - 5} y1={sp.y}     x2={sp.x + 5} y2={sp.y}     stroke="#FFFFFF" strokeWidth={0.9} opacity={0.65} />
+            <Line x1={sp.x - 3} y1={sp.y - 3} x2={sp.x + 3} y2={sp.y + 3} stroke="#FFFFFF" strokeWidth={0.5} opacity={0.28} />
+            <Line x1={sp.x + 3} y1={sp.y - 3} x2={sp.x - 3} y2={sp.y + 3} stroke="#FFFFFF" strokeWidth={0.5} opacity={0.28} />
             <Circle cx={sp.x} cy={sp.y} r={1.2} fill="#FFFFFF" opacity={0.90} />
           </React.Fragment>
         ))}
       </Svg>
 
-      {/* Edge vignette */}
       <LinearGradient
-        colors={["rgba(0,0,0,0.78)", "rgba(0,0,0,0)", "rgba(0,0,0,0)", "rgba(0,0,0,0.78)"]}
+        colors={["rgba(0,0,0,0.76)", "rgba(0,0,0,0)", "rgba(0,0,0,0)", "rgba(0,0,0,0.76)"]}
         locations={[0, 0.12, 0.88, 1]}
         style={StyleSheet.absoluteFillObject}
       />
     </View>
   );
-}
-
-// ─── Web Audio singleton ───────────────────────────────────────────────────────
-let _ctx: any = null;
-function getCtx(): any {
-  if (Platform.OS !== "web") return null;
-  try {
-    const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
-    if (!AC) return null;
-    if (!_ctx) _ctx = new AC();
-    return _ctx;
-  } catch { return null; }
-}
-function tryResume() {
-  const c = getCtx();
-  if (c && c.state === "suspended") c.resume().catch(() => {});
-}
-function unlockAudio() { tryResume(); }
-
-function playElectric() {
-  tryResume();
-  const ctx = getCtx();
-  if (!ctx || ctx.state !== "running") {
-    // native rhythm pattern
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), 90);
-    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), 180);
-    return;
-  }
-  try {
-    for (let i = 0; i < 5; i++) {
-      const bsz = Math.floor(ctx.sampleRate * 0.028);
-      const buf = ctx.createBuffer(1, bsz, ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let j = 0; j < bsz; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / bsz);
-      const src = ctx.createBufferSource(); src.buffer = buf;
-      const flt = ctx.createBiquadFilter(); flt.type = "bandpass";
-      flt.frequency.value = 2200 + i * 380; flt.Q.value = 3;
-      const g = ctx.createGain();
-      const t = ctx.currentTime + i * 0.085;
-      g.gain.setValueAtTime(0.12, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
-      src.connect(flt); flt.connect(g); g.connect(ctx.destination);
-      src.start(t);
-    }
-  } catch {}
-}
-
-function playBurst() {
-  tryResume();
-  const ctx = getCtx();
-  if (!ctx || ctx.state !== "running") {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success), 80);
-    return;
-  }
-  try {
-    // Noise swoosh
-    const bsz = Math.floor(ctx.sampleRate * 0.22);
-    const buf = ctx.createBuffer(1, bsz, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < bsz; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / bsz) * 0.9;
-    const src = ctx.createBufferSource(); src.buffer = buf;
-    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1400;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.30, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
-    src.connect(hp); hp.connect(g); g.connect(ctx.destination); src.start();
-    // Impact tone
-    const osc = ctx.createOscillator(); const og = ctx.createGain();
-    osc.frequency.setValueAtTime(80, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1600, ctx.currentTime + 0.16);
-    og.gain.setValueAtTime(0.18, ctx.currentTime);
-    og.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
-    osc.connect(og); og.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.28);
-  } catch {}
-}
-
-function playReveal() {
-  tryResume();
-  const ctx = getCtx();
-  if (!ctx || ctx.state !== "running") {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), 70);
-    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), 140);
-    setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success), 220);
-    return;
-  }
-  try {
-    const freqs = [220, 330, 440, 660, 880, 1100];
-    freqs.forEach((f, i) => {
-      const osc = ctx.createOscillator(); const g = ctx.createGain();
-      osc.type = i < 2 ? "triangle" : "sine";
-      osc.frequency.value = f;
-      const t = ctx.currentTime + i * 0.055;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.11, t + 0.045);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.60);
-      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.65);
-    });
-  } catch {}
 }
 
 // ─── Arc stream component ──────────────────────────────────────────────────────
@@ -274,13 +214,10 @@ function Stream({ d, len, delay, dur, color, coreW = 0.7, opacity = 0.92 }: Stre
   const arr = `${len + 2} ${len + 2}`;
   return (
     <>
-      {/* outer bloom */}
       <AnimatedPath d={d} stroke={color} strokeWidth={coreW * 14} fill="none"
         strokeDasharray={arr} animatedProps={props} opacity={0.04} strokeLinecap="round" />
-      {/* inner glow */}
       <AnimatedPath d={d} stroke={color} strokeWidth={coreW * 5} fill="none"
         strokeDasharray={arr} animatedProps={props} opacity={0.18} strokeLinecap="round" />
-      {/* core */}
       <AnimatedPath d={d} stroke={color} strokeWidth={coreW} fill="none"
         strokeDasharray={arr} animatedProps={props} opacity={opacity} strokeLinecap="round" />
     </>
@@ -307,7 +244,7 @@ function Ring({ delay, color, size, border = 1.5 }: { delay: number; color: stri
   );
 }
 
-// ─── Glow orb (forms the logo parts during construction) ────────────────────
+// ─── Glow orb ─────────────────────────────────────────────────────────────────
 function GlowOrb({ delay, color, w, h, top }: { delay: number; color: string; w: number; h: number; top: number }) {
   const op = useSharedValue(0); const sc = useSharedValue(0.4);
   useEffect(() => {
@@ -338,166 +275,149 @@ function GlowOrb({ delay, color, w, h, top }: { delay: number; color: string; w:
 export default function SplashEntry() {
   const { user } = useAuth();
 
-  // streams fade out after converging
   const streamsOp = useSharedValue(1);
-  // logo construction
   const logoOp    = useSharedValue(0);
   const logoSc    = useSharedValue(0.65);
   const logoGlow  = useSharedValue(0);
-  // text
   const brandOp   = useSharedValue(0);
   const brandY    = useSharedValue(22);
   const tagOp     = useSharedValue(0);
-  // cta
   const ctaOp     = useSharedValue(0);
   const ctaY      = useSharedValue(30);
 
   useEffect(() => {
-    // Attempt audio unlock on mount (may work if coming from a tap elsewhere)
-    tryResume();
-    if (Platform.OS === "web") {
-      const unlock = () => { tryResume(); };
-      window.addEventListener("click",      unlock, { once: true });
-      window.addEventListener("touchstart", unlock, { once: true });
-      window.addEventListener("keydown",    unlock, { once: true });
-    }
+    // Field lines fade at t=2980ms (original 1480 + 1500)
+    streamsOp.value = withDelay(2980, withTiming(0.06, { duration: 500 }));
 
-    // Electric crackle as streams begin
-    setTimeout(playElectric, 120);
-
-    // Streams fade at t=1480
-    streamsOp.value = withDelay(1480, withTiming(0.08, { duration: 460 }));
-
-    // Burst at t=1640
-    setTimeout(playBurst, 1640);
-
-    // Logo construction glows appear at t=1900
-    // (GlowOrb components handle their own delay)
-
-    // Logo PNG springs in at t=2080
-    logoOp.value  = withDelay(2080, withTiming(1, { duration: 400 }));
-    logoSc.value  = withDelay(2080, withSpring(1, { damping: 5.0, stiffness: 62, mass: 0.9 }));
-    logoGlow.value = withDelay(2080, withSequence(
+    // Logo springs in at t=3580ms (original 2080 + 1500)
+    logoOp.value   = withDelay(3580, withTiming(1, { duration: 400 }));
+    logoSc.value   = withDelay(3580, withSpring(1, { damping: 5.0, stiffness: 62, mass: 0.9 }));
+    logoGlow.value = withDelay(3580, withSequence(
       withTiming(1, { duration: 300 }),
       withTiming(0.55, { duration: 700 }),
     ));
-    setTimeout(playReveal, 2080);
 
-    // Brand text
-    brandOp.value = withDelay(3300, withTiming(1, { duration: 460 }));
-    brandY.value  = withDelay(3300, withTiming(0, { duration: 460, easing: Easing.out(Easing.cubic) }));
-    tagOp.value   = withDelay(3900, withTiming(1, { duration: 380 }));
+    // Brand text at t=4800ms (original 3300 + 1500)
+    brandOp.value = withDelay(4800, withTiming(1, { duration: 460 }));
+    brandY.value  = withDelay(4800, withTiming(0, { duration: 460, easing: Easing.out(Easing.cubic) }));
+    tagOp.value   = withDelay(5400, withTiming(1, { duration: 380 }));
 
-    // CTA
-    ctaOp.value = withDelay(4380, withTiming(1, { duration: 540 }));
-    ctaY.value  = withDelay(4380, withTiming(0, { duration: 540, easing: Easing.out(Easing.cubic) }));
-
-    return () => {};
+    // CTA at t=5880ms (original 4380 + 1500)
+    ctaOp.value = withDelay(5880, withTiming(1, { duration: 540 }));
+    ctaY.value  = withDelay(5880, withTiming(0, { duration: 540, easing: Easing.out(Easing.cubic) }));
   }, []);
 
-  const streamsStyle = useAnimatedStyle(() => ({ opacity: streamsOp.value }));
-  const logoStyle    = useAnimatedStyle(() => ({ opacity: logoOp.value, transform: [{ scale: logoSc.value }] }));
+  const streamsStyle  = useAnimatedStyle(() => ({ opacity: streamsOp.value }));
+  const logoStyle     = useAnimatedStyle(() => ({ opacity: logoOp.value, transform: [{ scale: logoSc.value }] }));
   const logoGlowStyle = useAnimatedStyle(() => ({ opacity: logoGlow.value }));
-  const brandStyle   = useAnimatedStyle(() => ({ opacity: brandOp.value, transform: [{ translateY: brandY.value }] }));
-  const tagStyle     = useAnimatedStyle(() => ({ opacity: tagOp.value }));
-  const ctaStyle     = useAnimatedStyle(() => ({ opacity: ctaOp.value, transform: [{ translateY: ctaY.value }] }));
+  const brandStyle    = useAnimatedStyle(() => ({ opacity: brandOp.value, transform: [{ translateY: brandY.value }] }));
+  const tagStyle      = useAnimatedStyle(() => ({ opacity: tagOp.value }));
+  const ctaStyle      = useAnimatedStyle(() => ({ opacity: ctaOp.value, transform: [{ translateY: ctaY.value }] }));
 
-  // ── Stream path definitions ─────────────────────────────────────────────────
-  // Each path ends at the logo target (LX, GY) or (LX, RY)
-  // Wide sweeping arcs for circular feel
-
-  // BLUE streams → converge at blue/R target
+  // ── Soccer field paths (Blue, from left) ──────────────────────────────────
   const B: StreamProps[] = [
-    // From left, arcs UP dramatically then sweeps down to R center
+    // P1 — outer boundary: enter from left, trace full rectangle
     {
-      d: `M -20 ${H * 0.55} C ${W * 0.28} ${H * 0.04}, ${W * 0.50} ${H * 0.08}, ${LX} ${RY}`,
-      len: 1020, delay: 0, dur: 1540, color: BLUE, coreW: 0.72,
+      d: `M -20 ${SF_CY} L ${SF_L} ${SF_CY} L ${SF_L} ${SF_T} L ${SF_R} ${SF_T} L ${SF_R} ${SF_B} L ${SF_L} ${SF_B} L ${SF_L} ${SF_CY}`,
+      len: Math.round(SF_W * 2 + SF_H * 2 + SF_L + 20),
+      delay: 0, dur: 2200, color: BLUE, coreW: 0.75,
     },
-    // From bottom-left, arcs far left then curves up-right
+    // P2 — center line (top to bottom)
     {
-      d: `M -20 ${H * 0.88} C ${W * 0.04} ${H * 0.62}, ${W * 0.12} ${H * 0.52}, ${LX} ${RY}`,
-      len: 780, delay: 80, dur: 1420, color: BLUE, coreW: 0.65,
+      d: `M ${SF_CX} ${SF_T} L ${SF_CX} ${SF_B}`,
+      len: Math.round(SF_H),
+      delay: 180, dur: 1600, color: BLUE, coreW: 0.65,
     },
-    // From top-left corner, sweeps right across top then plunges to center
+    // P3 — center circle (two arcs to form a full circle)
     {
-      d: `M -20 -20 C ${W * 0.55} ${H * 0.03}, ${W * 0.65} ${H * 0.12}, ${LX} ${RY}`,
-      len: 860, delay: 40, dur: 1480, color: BLUE, coreW: 0.68,
+      d: `M ${SF_CX} ${SF_CY - SF_CR} A ${SF_CR} ${SF_CR} 0 1 1 ${SF_CX} ${SF_CY + SF_CR} A ${SF_CR} ${SF_CR} 0 1 1 ${SF_CX} ${SF_CY - SF_CR} Z`,
+      len: Math.round(2 * Math.PI * SF_CR),
+      delay: 380, dur: 1500, color: BLUE, coreW: 0.60,
     },
-    // From bottom-center-left, arcs left side then curves in
+    // P4 — left penalty area + goal area
     {
-      d: `M ${W * 0.22} ${H + 20} C -30 ${H * 0.82}, -30 ${H * 0.62}, ${LX} ${RY}`,
-      len: 920, delay: 130, dur: 1460, color: BLUE, coreW: 0.62,
+      d: `M ${SF_L} ${SF_PA_T} L ${SF_L + SF_PA_W} ${SF_PA_T} L ${SF_L + SF_PA_W} ${SF_PA_B} L ${SF_L} ${SF_PA_B} M ${SF_L} ${SF_GA_T} L ${SF_L + SF_GA_W} ${SF_GA_T} L ${SF_L + SF_GA_W} ${SF_GA_B} L ${SF_L} ${SF_GA_B}`,
+      len: Math.round(SF_PA_W * 2 + SF_PA_H + SF_GA_W * 2 + SF_GA_H),
+      delay: 80, dur: 1800, color: BLUE, coreW: 0.60,
     },
-    // From top-center-left, dips down-left then sweeps to R
+    // P5 — right penalty area + goal area
     {
-      d: `M ${W * 0.28} -20 C ${W * 0.08} ${H * 0.20}, ${W * 0.10} ${H * 0.36}, ${LX} ${RY}`,
-      len: 660, delay: 60, dur: 1350, color: BLUE, coreW: 0.60,
+      d: `M ${SF_R} ${SF_PA_T} L ${SF_R - SF_PA_W} ${SF_PA_T} L ${SF_R - SF_PA_W} ${SF_PA_B} L ${SF_R} ${SF_PA_B} M ${SF_R} ${SF_GA_T} L ${SF_R - SF_GA_W} ${SF_GA_T} L ${SF_R - SF_GA_W} ${SF_GA_B} L ${SF_R} ${SF_GA_B}`,
+      len: Math.round(SF_PA_W * 2 + SF_PA_H + SF_GA_W * 2 + SF_GA_H),
+      delay: 140, dur: 1800, color: BLUE, coreW: 0.60,
     },
   ];
 
-  // GOLD streams → converge at gold/crown target
+  // ── Basketball court paths (Gold, from right) ─────────────────────────────
   const G: StreamProps[] = [
-    // From right, arcs UP dramatically then sweeps to crown
+    // BP1 — outer boundary: enter from right, trace full rectangle
     {
-      d: `M ${W + 20} ${H * 0.52} C ${W * 0.72} ${H * 0.02}, ${W * 0.52} ${H * 0.06}, ${LX} ${GY}`,
-      len: 980, delay: 20, dur: 1520, color: GOLD, coreW: 0.72,
+      d: `M ${W + 20} ${BC_CY} L ${BC_R} ${BC_CY} L ${BC_R} ${BC_T} L ${BC_L} ${BC_T} L ${BC_L} ${BC_B} L ${BC_R} ${BC_B} L ${BC_R} ${BC_CY}`,
+      len: Math.round(BC_W * 2 + BC_H * 2 + (W - BC_R) + 20),
+      delay: 20, dur: 2200, color: GOLD, coreW: 0.75,
     },
-    // From bottom-right, arcs far right then curves up-left
+    // BP2 — half-court line + center circle
     {
-      d: `M ${W + 20} ${H * 0.88} C ${W * 0.96} ${H * 0.60}, ${W * 0.88} ${H * 0.50}, ${LX} ${GY}`,
-      len: 760, delay: 100, dur: 1400, color: GOLD, coreW: 0.65,
+      d: `M ${BC_CX} ${BC_T} L ${BC_CX} ${BC_B} M ${BC_CX} ${BC_CY - BC_CR} A ${BC_CR} ${BC_CR} 0 1 1 ${BC_CX} ${BC_CY + BC_CR} A ${BC_CR} ${BC_CR} 0 1 1 ${BC_CX} ${BC_CY - BC_CR} Z`,
+      len: Math.round(BC_H + 2 * Math.PI * BC_CR),
+      delay: 200, dur: 1700, color: GOLD, coreW: 0.65,
     },
-    // From top-right corner, sweeps left across top then plunges to crown
+    // BP3 — left key (paint) + free-throw arc
     {
-      d: `M ${W + 20} -20 C ${W * 0.45} ${H * 0.02}, ${W * 0.35} ${H * 0.10}, ${LX} ${GY}`,
-      len: 840, delay: 50, dur: 1460, color: GOLD, coreW: 0.68,
+      d: `M ${BC_L} ${BC_KEY_T} L ${BC_L + BC_KEY_W} ${BC_KEY_T} L ${BC_L + BC_KEY_W} ${BC_KEY_B} L ${BC_L} ${BC_KEY_B} M ${BC_L + BC_KEY_W} ${BC_CY - BC_FT_R} A ${BC_FT_R} ${BC_FT_R} 0 1 1 ${BC_L + BC_KEY_W} ${BC_CY + BC_FT_R}`,
+      len: Math.round(BC_KEY_W * 2 + BC_KEY_H + Math.PI * BC_FT_R),
+      delay: 80, dur: 1700, color: GOLD, coreW: 0.62,
     },
-    // From bottom-center-right, arcs right then curves in
+    // BP4 — right key (paint) + free-throw arc
     {
-      d: `M ${W * 0.78} ${H + 20} C ${W + 30} ${H * 0.80}, ${W + 30} ${H * 0.58}, ${LX} ${GY}`,
-      len: 900, delay: 110, dur: 1440, color: GOLD, coreW: 0.62,
+      d: `M ${BC_R} ${BC_KEY_T} L ${BC_R - BC_KEY_W} ${BC_KEY_T} L ${BC_R - BC_KEY_W} ${BC_KEY_B} L ${BC_R} ${BC_KEY_B} M ${BC_R - BC_KEY_W} ${BC_CY - BC_FT_R} A ${BC_FT_R} ${BC_FT_R} 0 1 0 ${BC_R - BC_KEY_W} ${BC_CY + BC_FT_R}`,
+      len: Math.round(BC_KEY_W * 2 + BC_KEY_H + Math.PI * BC_FT_R),
+      delay: 80, dur: 1700, color: GOLD, coreW: 0.62,
     },
-    // From top-center-right, dips down-right then sweeps to crown
+    // BP5 — three-point arcs (large sweeping arcs from right)
     {
-      d: `M ${W * 0.72} -20 C ${W * 0.92} ${H * 0.18}, ${W * 0.88} ${H * 0.30}, ${LX} ${GY}`,
-      len: 640, delay: 70, dur: 1340, color: GOLD, coreW: 0.60,
+      d: `M ${BC_L + BC_KEY_W * 0.35} ${BC_CY - BC_3P_R * 0.74} A ${BC_3P_R} ${BC_3P_R} 0 0 1 ${BC_L + BC_KEY_W * 0.35} ${BC_CY + BC_3P_R * 0.74} M ${BC_R - BC_KEY_W * 0.35} ${BC_CY + BC_3P_R * 0.74} A ${BC_3P_R} ${BC_3P_R} 0 0 1 ${BC_R - BC_KEY_W * 0.35} ${BC_CY - BC_3P_R * 0.74}`,
+      len: Math.round(Math.PI * BC_3P_R * 2),
+      delay: 260, dur: 2000, color: GOLD, coreW: 0.68, opacity: 0.88,
     },
   ];
 
-  // Burst rings center
+  // Burst ring (visual only, no sound)
   const burstSc = useSharedValue(0.3); const burstOp = useSharedValue(0);
   useEffect(() => {
-    burstOp.value = withDelay(1640, withSequence(
+    burstOp.value = withDelay(3140, withSequence(
       withTiming(1,   { duration: 180 }),
       withTiming(0.5, { duration: 320 }),
       withTiming(0,   { duration: 440 }),
     ));
-    burstSc.value = withDelay(1640, withTiming(8, { duration: 940, easing: Easing.out(Easing.quad) }));
+    burstSc.value = withDelay(3140, withTiming(8, { duration: 940, easing: Easing.out(Easing.quad) }));
   }, []);
   const burstStyle = useAnimatedStyle(() => ({ opacity: burstOp.value, transform: [{ scale: burstSc.value }] }));
 
   return (
-    <View style={styles.root} onTouchStart={unlockAudio}>
+    <View style={styles.root}>
 
-      {/* ── Galaxy background — always visible ── */}
+      {/* ── Galaxy background ── */}
       <GalaxyBG />
 
-      {/* ── SVG Stream layer ── */}
+      {/* ── Sport field / court SVG layer ── */}
       <Animated.View style={[StyleSheet.absoluteFillObject, streamsStyle]} pointerEvents="none">
         <Svg width={W} height={H} style={StyleSheet.absoluteFillObject}>
           <Defs>
-            <RadialGradient id="bg1" cx="50%" cy="35%" r="60%">
-              <Stop offset="0%"   stopColor={GOLD} stopOpacity="0.12" />
+            <RadialGradient id="fg1" cx="50%" cy="35%" r="60%">
+              <Stop offset="0%"   stopColor={GOLD} stopOpacity="0.10" />
               <Stop offset="100%" stopColor={GOLD} stopOpacity="0" />
             </RadialGradient>
-            <RadialGradient id="bg2" cx="50%" cy="45%" r="55%">
-              <Stop offset="0%"   stopColor={BLUE} stopOpacity="0.15" />
+            <RadialGradient id="fg2" cx="50%" cy="45%" r="55%">
+              <Stop offset="0%"   stopColor={BLUE} stopOpacity="0.12" />
               <Stop offset="100%" stopColor={BLUE} stopOpacity="0" />
             </RadialGradient>
           </Defs>
-        </Svg>
-        <Svg width={W} height={H} style={StyleSheet.absoluteFillObject}>
+          <Rect x={0} y={0} width={W} height={H} fill="url(#fg1)" />
+          <Rect x={0} y={0} width={W} height={H} fill="url(#fg2)" />
+          {/* Soccer field (Blue) */}
           {B.map((s, i) => <Stream key={`b${i}`} {...s} />)}
+          {/* Basketball court (Gold) */}
           {G.map((s, i) => <Stream key={`g${i}`} {...s} />)}
         </Svg>
       </Animated.View>
@@ -510,28 +430,23 @@ export default function SplashEntry() {
       {/* ── Logo area ── */}
       <View style={styles.logoArea} pointerEvents="none">
 
-        {/* Logo glow halo */}
         <Animated.View style={[styles.logoGlowHalo, logoGlowStyle]} />
 
-        {/* Gold crown construction orb (fires before logo PNG) */}
-        <GlowOrb delay={1900} color={GOLD}
+        <GlowOrb delay={3400} color={GOLD}
           w={LOGO_SIZE * 0.68} h={LOGO_SIZE * 0.38}
           top={LOGO_SIZE * 0.01} />
 
-        {/* Blue R construction orb */}
-        <GlowOrb delay={1960} color={BLUE}
+        <GlowOrb delay={3460} color={BLUE}
           w={LOGO_SIZE * 0.58} h={LOGO_SIZE * 0.50}
           top={LOGO_SIZE * 0.36} />
 
-        {/* Rings erupting from logo center at reveal */}
         <View style={{ position: "absolute", alignItems: "center", justifyContent: "center",
           top: LOGO_SIZE * 0.18, left: 0, right: 0 }}>
-          <Ring delay={2080} color={GOLD}           size={LOGO_SIZE * 0.78} />
-          <Ring delay={2200} color={BLUE}           size={LOGO_SIZE * 0.78} border={1.2} />
-          <Ring delay={2340} color={`${GOLD}66`}   size={LOGO_SIZE * 0.78} border={1.0} />
+          <Ring delay={3580} color={GOLD}           size={LOGO_SIZE * 0.78} />
+          <Ring delay={3700} color={BLUE}           size={LOGO_SIZE * 0.78} border={1.2} />
+          <Ring delay={3840} color={`${GOLD}66`}   size={LOGO_SIZE * 0.78} border={1.0} />
         </View>
 
-        {/* Logo PNG */}
         <Animated.View style={[styles.logoWrap, logoStyle]}>
           <Image
             source={require("@/assets/images/playrank-logo-final.png")}
@@ -540,19 +455,15 @@ export default function SplashEntry() {
           />
         </Animated.View>
 
-        {/* PLAY RANK metallic text */}
         <Animated.View style={[styles.brandRow, brandStyle]}>
-          {/* PLAY — metallic silver-white */}
           <View>
             <Text style={[styles.brandWord, { color: "#BDD4F0" }]}>PLAY</Text>
-            {/* Shimmer line */}
             <LinearGradient
               colors={["transparent", "rgba(255,255,255,0.22)", "transparent"]}
               start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
               style={styles.shimmer}
             />
           </View>
-          {/* RANK — metallic blue */}
           <View>
             <Text style={[styles.brandWord, { color: "#4B91FF" }]}>RANK</Text>
             <LinearGradient
@@ -574,8 +485,6 @@ export default function SplashEntry() {
       <Animated.View style={[styles.cta, ctaStyle]}>
         <TouchableOpacity style={styles.btnPrimary} activeOpacity={0.82}
           onPress={() => {
-            unlockAudio();
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             if (user) router.replace("/(tabs)/");
             else router.push("/(auth)/login");
           }}>
@@ -584,11 +493,7 @@ export default function SplashEntry() {
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.btnSecondary} activeOpacity={0.82}
-          onPress={() => {
-            unlockAudio();
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            router.push("/(auth)/register");
-          }}>
+          onPress={() => { router.push("/(auth)/register"); }}>
           <Feather name="user-plus" size={19} color={BLUE} />
           <Text style={styles.btnSecondaryText}>REGISTER</Text>
         </TouchableOpacity>
@@ -600,11 +505,7 @@ export default function SplashEntry() {
         </View>
 
         <TouchableOpacity style={styles.btnEmail} activeOpacity={0.82}
-          onPress={() => {
-            unlockAudio();
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            router.push("/(auth)/login");
-          }}>
+          onPress={() => { router.push("/(auth)/login"); }}>
           <Feather name="mail" size={19} color="#475569" />
           <Text style={styles.btnEmailText}>Continue with Email</Text>
         </TouchableOpacity>
@@ -638,8 +539,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingBottom: Platform.OS === "web" ? 24 : 16,
   },
-
-  // Burst
   burst: {
     width: 56,
     height: 56,
@@ -650,8 +549,6 @@ const styles = StyleSheet.create({
     shadowRadius: 56,
     shadowOpacity: 1,
   },
-
-  // Logo
   logoArea: {
     flex: 1,
     alignItems: "center",
@@ -677,8 +574,6 @@ const styles = StyleSheet.create({
     shadowRadius: 48,
     shadowOpacity: 0.80,
   },
-
-  // Metallic brand text
   brandRow: {
     flexDirection: "row",
     alignItems: "baseline",
@@ -699,7 +594,6 @@ const styles = StyleSheet.create({
     height: 1.5,
     borderRadius: 1,
   },
-
   tagRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -713,8 +607,6 @@ const styles = StyleSheet.create({
     color: GOLD,
     letterSpacing: 3.2,
   },
-
-  // CTA
   cta: {
     width: "100%",
     paddingHorizontal: 24,
@@ -768,52 +660,50 @@ const styles = StyleSheet.create({
   orLine: { flex: 1, height: 1, backgroundColor: "#1E293B" },
   orText: {
     fontFamily: "Exo2_400Regular",
-    color: "#475569",
     fontSize: 13,
+    color: "#475569",
   },
   btnEmail: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    height: 52,
+    height: 48,
     width: "100%",
     borderRadius: 14,
+    backgroundColor: "#0D1F33",
     borderWidth: 1,
     borderColor: "#1E293B",
-    backgroundColor: "#0F172A",
   },
   btnEmailText: {
-    fontFamily: "Exo2_500Medium",
-    color: "#CBD5E1",
-    fontSize: 15,
+    fontFamily: "Exo2_600SemiBold",
+    color: "#94A3B8",
+    fontSize: 14,
   },
   footerBlock: {
     alignItems: "center",
-    gap: 9,
-    marginTop: 2,
+    gap: 10,
+    marginTop: 4,
   },
   footerText: {
     fontFamily: "Exo2_600SemiBold",
-    color: GOLD,
-    fontSize: 11,
+    fontSize: 10,
+    color: "#334155",
     letterSpacing: 2.5,
   },
   platforms: {
     flexDirection: "row",
     gap: 8,
-    alignItems: "center",
-    justifyContent: "center",
   },
   badge: {
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
+    paddingVertical: 3,
+    borderRadius: 5,
     borderWidth: 1,
   },
   badgeText: {
     fontFamily: "Exo2_700Bold",
-    fontSize: 10,
+    fontSize: 9,
     letterSpacing: 0.5,
   },
 });
