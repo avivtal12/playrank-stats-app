@@ -64,6 +64,7 @@ interface GameContextValue {
 export interface UploadMatchData {
   game: string;
   leagueId: string | null;
+  leagueName?: string | null;
   opponentUsername: string;
   myScore: number;
   opponentScore: number;

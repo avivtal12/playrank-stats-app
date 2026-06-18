@@ -28,6 +28,9 @@ function RootLayoutNav() {
       <Stack.Screen name="index" />
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="scan" options={{ animation: "fade" }} />
+      <Stack.Screen name="verify" options={{ animation: "slide_from_right" }} />
+      <Stack.Screen name="result" options={{ animation: "fade" }} />
     </Stack>
   );
 }

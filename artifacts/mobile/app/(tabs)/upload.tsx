@@ -4,6 +4,7 @@ import { useColors } from "@/hooks/useColors";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
+import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -23,7 +24,7 @@ const GAMES = ["Rocket League", "FIFA 24", "Call of Duty", "Valorant", "Fortnite
 export default function UploadScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { uploadMatch, leagues } = useGame();
+  const { leagues } = useGame();
   const { user } = useAuth();
 
   const [game, setGame] = useState("Rocket League");
@@ -36,7 +37,6 @@ export default function UploadScreen() {
   const [saves, setSaves] = useState("");
   const [screenshot, setScreenshot] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
   const webTop = Platform.OS === "web" ? 67 : 0;
@@ -63,49 +63,28 @@ export default function UploadScreen() {
     setLoading(true);
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    await uploadMatch(
-      {
-        game,
-        leagueId,
-        opponentUsername: opponent.trim(),
-        myScore: ms,
-        opponentScore: os,
-        myGoals: parseInt(goals) || 0,
-        myAssists: parseInt(assists) || 0,
-        mySaves: parseInt(saves) || 0,
-        screenshotUri: screenshot,
-      },
-      user!
-    );
+    // Find league name for display in verify screen
+    const selectedLeague = leagues.find((l) => l.id === leagueId);
 
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const matchData = {
+      game,
+      leagueId,
+      leagueName: selectedLeague?.name ?? null,
+      opponentUsername: opponent.trim(),
+      myScore: ms,
+      opponentScore: os,
+      myGoals: parseInt(goals) || 0,
+      myAssists: parseInt(assists) || 0,
+      mySaves: parseInt(saves) || 0,
+      screenshotUri: screenshot,
+    };
+
     setLoading(false);
-    setSuccess(true);
-
-    setTimeout(() => {
-      setSuccess(false);
-      setOpponent("");
-      setMyScore("");
-      setOppScore("");
-      setGoals("");
-      setAssists("");
-      setSaves("");
-      setScreenshot(null);
-      setLeagueId(null);
-    }, 2500);
+    router.push({
+      pathname: "/scan",
+      params: { matchData: JSON.stringify(matchData) },
+    });
   };
-
-  if (success) {
-    return (
-      <View style={[styles.root, { backgroundColor: colors.background, justifyContent: "center", alignItems: "center", gap: 16 }]}>
-        <View style={[styles.successIcon, { borderColor: "#4ADE80" }]}>
-          <Feather name="check" size={40} color="#4ADE80" />
-        </View>
-        <Text style={[styles.successTitle, { color: colors.foreground, fontFamily: "Exo2_700Bold" }]}>Match Submitted!</Text>
-        <Text style={[styles.successSub, { color: colors.mutedForeground, fontFamily: "Exo2_400Regular" }]}>Awaiting approval from your league</Text>
-      </View>
-    );
-  }
 
   return (
     <ScrollView
