@@ -38,7 +38,7 @@ export default function WelcomeScreen() {
     >
       <View style={styles.logoSection}>
         <Image
-          source={require("@/assets/images/playrank-logo-gen-transparent.png")}
+          source={require("@/assets/images/playrank-logo-final.png")}
           style={styles.logo}
           resizeMode="contain"
         />
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   logo: {
-    width: 220,
-    height: 220,
+    width: 300,
+    height: 300,
   },
   brandName: {
     fontSize: 38,
