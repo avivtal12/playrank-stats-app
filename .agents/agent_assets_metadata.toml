@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "Mafk2IXTyc_BdtV5IMEgW"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "playrank crown icon"
+
+[[generated]]
+id = "KBOq-hplxHxTjVxdxuxt-"
+uri = "file://artifacts/mobile/assets/images/splash.png"
+type = "image"
+title = "playrank splash background"
