@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
+import { Text, TextInput } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -33,6 +34,23 @@ function RootLayoutNav() {
       <Stack.Screen name="result" options={{ animation: "fade" }} />
     </Stack>
   );
+}
+
+// Apply Exo 2 as the global default font for every Text / TextInput in the app.
+// This runs once at module load — before any component renders — so the default
+// is in place even for library-rendered text that never gets an explicit fontFamily.
+if (!(Text as any)._exo2DefaultApplied) {
+  (Text as any)._exo2DefaultApplied = true;
+  const existingTextStyle = (Text as any).defaultProps?.style;
+  (Text as any).defaultProps = {
+    ...(Text as any).defaultProps,
+    style: [{ fontFamily: "Exo2_400Regular" }, existingTextStyle].filter(Boolean),
+  };
+  const existingInputStyle = (TextInput as any).defaultProps?.style;
+  (TextInput as any).defaultProps = {
+    ...(TextInput as any).defaultProps,
+    style: [{ fontFamily: "Exo2_400Regular" }, existingInputStyle].filter(Boolean),
+  };
 }
 
 export default function RootLayout() {

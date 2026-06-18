@@ -6,7 +6,7 @@ import { useColors } from "@/hooks/useColors";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import {
   Platform,
   ScrollView,
@@ -33,6 +33,10 @@ export default function HomeScreen() {
   const { getMyMatches, leaderboard, leagues } = useGame();
 
   const webTop = Platform.OS === "web" ? 67 : 0;
+
+  useEffect(() => {
+    if (!user) router.replace("/(auth)/welcome");
+  }, [user]);
 
   if (!user) return null;
 
