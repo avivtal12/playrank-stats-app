@@ -1,5 +1,6 @@
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
+import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -25,6 +26,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleLogin = async () => {
     setError("");
@@ -40,6 +42,7 @@ export default function LoginScreen() {
       setError(result.error ?? "Login failed.");
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } else {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace("/(tabs)/");
     }
   };
@@ -52,58 +55,71 @@ export default function LoginScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
-          { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 20 },
+          {
+            paddingTop: insets.top + (Platform.OS === "web" ? 67 : 0) + 16,
+            paddingBottom: insets.bottom + 24,
+          },
         ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.brandBlock}>
-          <View style={[styles.crownIcon, { borderColor: colors.accent }]}>
-            <Text style={[styles.crownText, { color: colors.accent }]}>♛</Text>
-          </View>
-          <Text style={[styles.brandName, { color: colors.foreground, fontFamily: "Exo2_800ExtraBold" }]}>
-            PLAY<Text style={{ color: colors.accent }}>RANK</Text>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <Feather name="arrow-left" size={20} color={colors.mutedForeground} />
+          <Text style={[styles.backText, { color: colors.mutedForeground, fontFamily: "Exo2_400Regular" }]}>
+            Back
           </Text>
-          <Text style={[styles.slogan, { color: colors.mutedForeground, fontFamily: "Exo2_400Regular" }]}>
-            EVERY MATCH COUNTS
+        </TouchableOpacity>
+
+        <View style={styles.headingBlock}>
+          <Text style={[styles.title, { color: colors.foreground, fontFamily: "Exo2_800ExtraBold" }]}>
+            SIGN IN
+          </Text>
+          <Text style={[styles.subtitle, { color: colors.mutedForeground, fontFamily: "Exo2_400Regular" }]}>
+            Welcome back, champion
           </Text>
         </View>
 
+        {error ? (
+          <View style={[styles.errorBox, { backgroundColor: `${colors.destructive}18`, borderColor: `${colors.destructive}40` }]}>
+            <Feather name="alert-circle" size={14} color={colors.destructive} />
+            <Text style={[styles.errorText, { color: colors.destructive, fontFamily: "Exo2_400Regular" }]}>{error}</Text>
+          </View>
+        ) : null}
+
         <View style={styles.form}>
-          <Text style={[styles.formTitle, { color: colors.foreground, fontFamily: "Exo2_700Bold" }]}>
-            Sign In
-          </Text>
-
-          {error ? (
-            <View style={[styles.errorBox, { backgroundColor: `${colors.destructive}20`, borderColor: `${colors.destructive}40` }]}>
-              <Text style={[styles.errorText, { color: colors.destructive, fontFamily: "Exo2_400Regular" }]}>{error}</Text>
-            </View>
-          ) : null}
-
           <View style={styles.inputGroup}>
             <Text style={[styles.label, { color: colors.mutedForeground, fontFamily: "Exo2_600SemiBold" }]}>EMAIL</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground, fontFamily: "Exo2_400Regular" }]}
-              placeholder="gamer@email.com"
-              placeholderTextColor={colors.mutedForeground}
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoCorrect={false}
-            />
+            <View style={[styles.inputWrap, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Feather name="mail" size={16} color={colors.mutedForeground} style={styles.inputIcon} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground, fontFamily: "Exo2_400Regular" }]}
+                placeholder="gamer@email.com"
+                placeholderTextColor={colors.mutedForeground}
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoCorrect={false}
+              />
+            </View>
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={[styles.label, { color: colors.mutedForeground, fontFamily: "Exo2_600SemiBold" }]}>PASSWORD</Text>
-            <TextInput
-              style={[styles.input, { backgroundColor: colors.card, borderColor: colors.border, color: colors.foreground, fontFamily: "Exo2_400Regular" }]}
-              placeholder="••••••••"
-              placeholderTextColor={colors.mutedForeground}
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-            />
+            <View style={[styles.inputWrap, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Feather name="lock" size={16} color={colors.mutedForeground} style={styles.inputIcon} />
+              <TextInput
+                style={[styles.input, { color: colors.foreground, fontFamily: "Exo2_400Regular" }]}
+                placeholder="••••••••"
+                placeholderTextColor={colors.mutedForeground}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+              />
+              <TouchableOpacity onPress={() => setShowPassword((v) => !v)} style={styles.eyeBtn}>
+                <Feather name={showPassword ? "eye-off" : "eye"} size={16} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            </View>
           </View>
 
           <TouchableOpacity
@@ -118,24 +134,17 @@ export default function LoginScreen() {
               <Text style={[styles.loginBtnText, { fontFamily: "Exo2_700Bold" }]}>SIGN IN</Text>
             )}
           </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => router.push("/(auth)/register")}
-            style={styles.registerLink}
-          >
-            <Text style={[styles.registerText, { color: colors.mutedForeground, fontFamily: "Exo2_400Regular" }]}>
-              New player?{" "}
-              <Text style={{ color: colors.primary, fontFamily: "Exo2_600SemiBold" }}>
-                Create account
-              </Text>
-            </Text>
-          </TouchableOpacity>
         </View>
 
         <View style={styles.footer}>
           <Text style={[styles.footerText, { color: colors.mutedForeground, fontFamily: "Exo2_400Regular" }]}>
-            ALL PLATFORMS. ONE RANK.
+            New player?{" "}
           </Text>
+          <TouchableOpacity onPress={() => router.replace("/(auth)/register")}>
+            <Text style={[styles.linkText, { color: colors.primary, fontFamily: "Exo2_600SemiBold" }]}>
+              Create account
+            </Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -144,91 +153,38 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    justifyContent: "space-between",
-  },
-  brandBlock: {
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 40,
-  },
-  crownIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 20,
-    borderWidth: 2,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#FFD16610",
-  },
-  crownText: {
-    fontSize: 36,
-  },
-  brandName: {
-    fontSize: 32,
-    letterSpacing: 4,
-  },
-  slogan: {
-    fontSize: 12,
-    letterSpacing: 3,
-  },
-  form: {
-    gap: 16,
-    flex: 1,
-  },
-  formTitle: {
-    fontSize: 22,
-    marginBottom: 4,
-  },
+  scroll: { flexGrow: 1, paddingHorizontal: 24, gap: 20 },
+  backBtn: { flexDirection: "row", alignItems: "center", gap: 6 },
+  backText: { fontSize: 15 },
+  headingBlock: { gap: 4 },
+  title: { fontSize: 28, letterSpacing: 2 },
+  subtitle: { fontSize: 14 },
   errorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     padding: 12,
     borderRadius: 10,
     borderWidth: 1,
   },
-  errorText: {
-    fontSize: 13,
-  },
-  inputGroup: {
-    gap: 6,
-  },
-  label: {
-    fontSize: 11,
-    letterSpacing: 1.5,
-  },
-  input: {
-    height: 50,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    fontSize: 15,
-  },
-  loginBtn: {
+  errorText: { fontSize: 13, flex: 1 },
+  form: { gap: 16 },
+  inputGroup: { gap: 8 },
+  label: { fontSize: 11, letterSpacing: 1.5 },
+  inputWrap: {
+    flexDirection: "row",
+    alignItems: "center",
     height: 52,
     borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: 6,
+    borderWidth: 1,
+    paddingHorizontal: 14,
   },
-  loginBtnText: {
-    fontSize: 15,
-    color: "#fff",
-    letterSpacing: 2,
-  },
-  registerLink: {
-    alignItems: "center",
-    paddingVertical: 8,
-  },
-  registerText: {
-    fontSize: 14,
-  },
-  footer: {
-    alignItems: "center",
-    paddingTop: 24,
-  },
-  footerText: {
-    fontSize: 11,
-    letterSpacing: 2,
-  },
+  inputIcon: { marginRight: 10 },
+  input: { flex: 1, fontSize: 15 },
+  eyeBtn: { padding: 4 },
+  loginBtn: { height: 54, borderRadius: 14, justifyContent: "center", alignItems: "center", marginTop: 4 },
+  loginBtnText: { color: "#fff", fontSize: 16, letterSpacing: 2 },
+  footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: 8 },
+  footerText: { fontSize: 14 },
+  linkText: { fontSize: 14 },
 });

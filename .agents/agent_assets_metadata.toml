@@ -12,3 +12,9 @@ id = "KBOq-hplxHxTjVxdxuxt-"
 uri = "file://artifacts/mobile/assets/images/splash.png"
 type = "image"
 title = "playrank splash background"
+
+[[generated]]
+id = "kAVBSgYd5gC0BsYLeNNxl"
+uri = "file://artifacts/mobile/assets/images/playrank-logo-gen.png"
+type = "image"
+title = "PlayRank crown+R logo"
