@@ -364,78 +364,70 @@ export default function SplashEntry() {
 
       {/* ── CTA — slides up after animation, user must press ── */}
       <Animated.View style={[styles.cta, ctaStyle]}>
-        {user ? (
-          /* Already signed in → offer continue or sign in as someone else */
-          <>
-            <TouchableOpacity
-              style={styles.btnPrimary}
-              onPress={async () => {
-                await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                router.replace("/(tabs)/");
-              }}
-              activeOpacity={0.85}
-            >
-              <Feather name="zap" size={19} color="#fff" />
-              <Text style={styles.btnPrimaryText}>CONTINUE</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.btnSecondary}
-              onPress={async () => {
-                await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push("/(auth)/login");
-              }}
-              activeOpacity={0.85}
-            >
-              <Feather name="user" size={19} color={BLUE} />
-              <Text style={styles.btnSecondaryText}>SIGN IN</Text>
-            </TouchableOpacity>
-          </>
-        ) : (
-          /* Not signed in → Sign In + Register */
-          <>
-            <TouchableOpacity
-              style={styles.btnPrimary}
-              onPress={async () => {
-                await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                router.push("/(auth)/login");
-              }}
-              activeOpacity={0.85}
-            >
-              <Feather name="user" size={19} color="#fff" />
-              <Text style={styles.btnPrimaryText}>SIGN IN</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.btnSecondary}
-              onPress={async () => {
-                await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                router.push("/(auth)/register");
-              }}
-              activeOpacity={0.85}
-            >
-              <Feather name="user-plus" size={19} color={BLUE} />
-              <Text style={styles.btnSecondaryText}>CREATE ACCOUNT</Text>
-            </TouchableOpacity>
-          </>
-        )}
 
+        {/* SIGN IN — solid blue */}
+        <TouchableOpacity
+          style={styles.btnPrimary}
+          onPress={async () => {
+            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            if (user) router.replace("/(tabs)/");
+            else router.push("/(auth)/login");
+          }}
+          activeOpacity={0.85}
+        >
+          <Feather name="user" size={19} color="#fff" />
+          <Text style={styles.btnPrimaryText}>SIGN IN</Text>
+        </TouchableOpacity>
+
+        {/* REGISTER — outlined */}
+        <TouchableOpacity
+          style={styles.btnSecondary}
+          onPress={async () => {
+            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            router.push("/(auth)/register");
+          }}
+          activeOpacity={0.85}
+        >
+          <Feather name="user-plus" size={19} color={BLUE} />
+          <Text style={styles.btnSecondaryText}>REGISTER</Text>
+        </TouchableOpacity>
+
+        {/* or divider */}
         <View style={styles.orRow}>
           <View style={styles.orLine} />
-          <Text style={styles.orText}>ALL PLATFORMS. ONE RANK.</Text>
+          <Text style={styles.orText}>or</Text>
           <View style={styles.orLine} />
         </View>
 
-        <View style={styles.platforms}>
-          {[
-            { label: "PS",    color: "#0070D1" },
-            { label: "XBOX",  color: "#107C10" },
-            { label: "NSW",   color: "#E4000F" },
-            { label: "STEAM", color: "#66C0F4" },
-            { label: "PC",    color: "#94A3B8" },
-          ].map(({ label, color }) => (
-            <View key={label} style={[styles.badge, { borderColor: `${color}55` }]}>
-              <Text style={[styles.badgeText, { color }]}>{label}</Text>
-            </View>
-          ))}
+        {/* Continue with Email — dark outlined */}
+        <TouchableOpacity
+          style={styles.btnEmail}
+          onPress={async () => {
+            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            router.push("/(auth)/login");
+          }}
+          activeOpacity={0.85}
+        >
+          <Feather name="mail" size={19} color="#64748B" />
+          <Text style={styles.btnEmailText}>Continue with Email</Text>
+        </TouchableOpacity>
+
+        {/* Footer */}
+        <View style={styles.footerBlock}>
+          <Text style={styles.footerText}>ALL PLATFORMS. ONE RANK.</Text>
+          <View style={styles.platforms}>
+            {[
+              { label: "PS",    color: "#0070D1" },
+              { label: "XBOX",  color: "#107C10" },
+              { label: "NSW",   color: "#E4000F" },
+              { label: "STEAM", color: "#66C0F4" },
+              { label: "PC",    color: "#94A3B8" },
+            ].map(({ label, color }) => (
+              <View key={label} style={[styles.badge, { borderColor: `${color}55` }]}>
+                <Text style={[styles.badgeText, { color }]}>{label}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       </Animated.View>
     </View>
@@ -579,10 +571,37 @@ const styles = StyleSheet.create({
     backgroundColor: "#1E293B",
   },
   orText: {
+    fontFamily: "Exo2_400Regular",
+    color: "#475569",
+    fontSize: 13,
+  },
+  btnEmail: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    height: 52,
+    width: "100%",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#1E293B",
+    backgroundColor: "#0F172A",
+  },
+  btnEmailText: {
+    fontFamily: "Exo2_500Medium",
+    color: "#CBD5E1",
+    fontSize: 15,
+  },
+  footerBlock: {
+    alignItems: "center",
+    gap: 10,
+    marginTop: 4,
+  },
+  footerText: {
     fontFamily: "Exo2_600SemiBold",
     color: GOLD,
-    fontSize: 10,
-    letterSpacing: 2,
+    fontSize: 11,
+    letterSpacing: 2.5,
   },
   platforms: {
     flexDirection: "row",
