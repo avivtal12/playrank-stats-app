@@ -1,17 +1,27 @@
 import { useAuth } from "@/context/AuthContext";
 import { router } from "expo-router";
 import React, { useEffect, useRef } from "react";
-import { Dimensions, Image, Platform, StyleSheet, Text, View } from "react-native";
+import {
+  Dimensions,
+  Image,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Animated, {
+  Easing,
   runOnJS,
   useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
+  withRepeat,
+  withSequence,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -21,192 +31,139 @@ const { width: W, height: H } = Dimensions.get("window");
 const BLUE = "#2563EB";
 const GOLD = "#FFD166";
 const BG = "#0D1117";
+const CYAN = "#38BDF8";
 
-// ── Field coordinate system ──────────────────────────────────────────────────
-const MARGIN = 18;
-const FL = MARGIN;
-const FR = W - MARGIN;
-const FT = Platform.OS === "web" ? 100 : 70;
-const FB = H * 0.71;
-const FW = FR - FL;
-const FH = FB - FT;
-const FCX = W / 2;
-const FCY = (FT + FB) / 2;
+// ─── Field geometry ──────────────────────────────────────────────────────────
+const FL = 18, FR = W - 18;
+const FT = Platform.OS === "web" ? 95 : 60;
+const FB = H * 0.73;
+const FW = FR - FL, FH = FB - FT;
+const FCX = W / 2, FCY = (FT + FB) / 2;
 
-// Helper: arc length along a circle
-const arcLen = (r: number, deg: number) => (deg / 360) * 2 * Math.PI * r;
 const circLen = (r: number) => 2 * Math.PI * r;
+const arcLen = (r: number, deg: number) => (deg / 360) * 2 * Math.PI * r;
 
-// ── SOCCER FIELD paths (BLUE) ────────────────────────────────────────────────
-const SOC_OUTER_PATH = `M${FL} ${FT} L${FR} ${FT} L${FR} ${FB} L${FL} ${FB} Z`;
+// ─── Soccer paths ─────────────────────────────────────────────────────────────
+const SOC_OUTER = `M${FL} ${FT} L${FR} ${FT} L${FR} ${FB} L${FL} ${FB} Z`;
 const SOC_OUTER_LEN = 2 * (FW + FH);
-
-const SOC_HALF_PATH = `M${FL} ${FCY} L${FR} ${FCY}`;
+const SOC_HALF = `M${FL} ${FCY} L${FR} ${FCY}`;
 const SOC_HALF_LEN = FW;
+const SOC_CC_R = FW * 0.13;
 
-const SOC_CC_R = FW * 0.125;
+const PA_W = FW * 0.56, PA_H = FH * 0.175;
+const PA_L = FCX - PA_W / 2, PA_R = FCX + PA_W / 2;
+const SOC_PEN_T = `M${PA_L} ${FT} L${PA_L} ${FT+PA_H} L${PA_R} ${FT+PA_H} L${PA_R} ${FT}`;
+const SOC_PEN_T_LEN = 2 * PA_H + PA_W;
+const SOC_PEN_B = `M${PA_L} ${FB} L${PA_L} ${FB-PA_H} L${PA_R} ${FB-PA_H} L${PA_R} ${FB}`;
 
-// Penalty areas (3 sides – 4th is field boundary)
-const PA_W = FW * 0.56;
-const PA_H = FH * 0.172;
-const PA_L = FCX - PA_W / 2;
-const PA_R = FCX + PA_W / 2;
-const SOC_PEN_TOP = `M${PA_L} ${FT} L${PA_L} ${FT + PA_H} L${PA_R} ${FT + PA_H} L${PA_R} ${FT}`;
-const SOC_PEN_TOP_LEN = 2 * PA_H + PA_W;
-const SOC_PEN_BOT = `M${PA_L} ${FB} L${PA_L} ${FB - PA_H} L${PA_R} ${FB - PA_H} L${PA_R} ${FB}`;
-const SOC_PEN_BOT_LEN = SOC_PEN_TOP_LEN;
+const GA_W = FW * 0.27, GA_H = FH * 0.068;
+const GA_L = FCX - GA_W / 2, GA_R = FCX + GA_W / 2;
+const SOC_GOAL_T = `M${GA_L} ${FT} L${GA_L} ${FT+GA_H} L${GA_R} ${FT+GA_H} L${GA_R} ${FT}`;
+const SOC_GOAL_T_LEN = 2 * GA_H + GA_W;
+const SOC_GOAL_B = `M${GA_L} ${FB} L${GA_L} ${FB-GA_H} L${GA_R} ${FB-GA_H} L${GA_R} ${FB}`;
 
-// Goal areas
-const GA_W = FW * 0.27;
-const GA_H = FH * 0.068;
-const GA_L = FCX - GA_W / 2;
-const GA_R = FCX + GA_W / 2;
-const SOC_GOAL_TOP = `M${GA_L} ${FT} L${GA_L} ${FT + GA_H} L${GA_R} ${FT + GA_H} L${GA_R} ${FT}`;
-const SOC_GOAL_TOP_LEN = 2 * GA_H + GA_W;
-const SOC_GOAL_BOT = `M${GA_L} ${FB} L${GA_L} ${FB - GA_H} L${GA_R} ${FB - GA_H} L${GA_R} ${FB}`;
-const SOC_GOAL_BOT_LEN = SOC_GOAL_TOP_LEN;
+const ARC_R = SOC_CC_R;
+const SOC_D_T = `M${FCX-ARC_R*.85} ${FT+PA_H} A${ARC_R} ${ARC_R} 0 0 1 ${FCX+ARC_R*.85} ${FT+PA_H}`;
+const SOC_D_B = `M${FCX-ARC_R*.85} ${FB-PA_H} A${ARC_R} ${ARC_R} 0 0 0 ${FCX+ARC_R*.85} ${FB-PA_H}`;
+const SOC_D_LEN = arcLen(ARC_R, 125);
 
-// Penalty arc (D-shape protruding from penalty area)
-const PEN_ARC_R = SOC_CC_R;
-const SOC_D_TOP = `M${FCX - PEN_ARC_R * 0.84} ${FT + PA_H} A${PEN_ARC_R} ${PEN_ARC_R} 0 0 1 ${FCX + PEN_ARC_R * 0.84} ${FT + PA_H}`;
-const SOC_D_TOP_LEN = arcLen(PEN_ARC_R, 125);
-const SOC_D_BOT = `M${FCX - PEN_ARC_R * 0.84} ${FB - PA_H} A${PEN_ARC_R} ${PEN_ARC_R} 0 0 0 ${FCX + PEN_ARC_R * 0.84} ${FB - PA_H}`;
-const SOC_D_BOT_LEN = SOC_D_TOP_LEN;
-
-// Corner arcs
 const CR = 9;
-const SOC_CTL = `M${FL} ${FT + CR} A${CR} ${CR} 0 0 1 ${FL + CR} ${FT}`;
-const SOC_CTR = `M${FR - CR} ${FT} A${CR} ${CR} 0 0 1 ${FR} ${FT + CR}`;
-const SOC_CBL = `M${FL + CR} ${FB} A${CR} ${CR} 0 0 1 ${FL} ${FB - CR}`;
-const SOC_CBR = `M${FR} ${FB - CR} A${CR} ${CR} 0 0 1 ${FR - CR} ${FB}`;
+const SOC_CTL = `M${FL} ${FT+CR} A${CR} ${CR} 0 0 1 ${FL+CR} ${FT}`;
+const SOC_CTR = `M${FR-CR} ${FT} A${CR} ${CR} 0 0 1 ${FR} ${FT+CR}`;
+const SOC_CBL = `M${FL+CR} ${FB} A${CR} ${CR} 0 0 1 ${FL} ${FB-CR}`;
+const SOC_CBR = `M${FR} ${FB-CR} A${CR} ${CR} 0 0 1 ${FR-CR} ${FB}`;
 const SOC_CORNER_LEN = arcLen(CR, 90);
 
-// ── BASKETBALL COURT paths (GOLD) ────────────────────────────────────────────
-const BM = 16; // inset from soccer boundary
-const BL2 = FL + BM;
-const BR2 = FR - BM;
-const BT2 = FT + BM;
-const BB2 = FB - BM;
-const BW = BR2 - BL2;
-const BH = BB2 - BT2;
-
-const BSK_OUTER = `M${BL2} ${BT2} L${BR2} ${BT2} L${BR2} ${BB2} L${BL2} ${BB2} Z`;
+// ─── Basketball paths ─────────────────────────────────────────────────────────
+const BM = 16;
+const BL = FL + BM, BR = FR - BM, BT = FT + BM, BB = FB - BM;
+const BW = BR - BL, BH = BB - BT;
+const BSK_OUTER = `M${BL} ${BT} L${BR} ${BT} L${BR} ${BB} L${BL} ${BB} Z`;
 const BSK_OUTER_LEN = 2 * (BW + BH);
+const BSK_HALF = `M${BL} ${FCY} L${BR} ${FCY}`;
+const BSK_CC_R = FW * 0.098;
 
-const BSK_HALF = `M${BL2} ${FCY} L${BR2} ${FCY}`;
-const BSK_HALF_LEN = BW;
+const KEY_W = BW * 0.40, KEY_H = BH * 0.205;
+const KEY_L = FCX - KEY_W / 2, KEY_R = FCX + KEY_W / 2;
+const BSK_KEY_T = `M${KEY_L} ${BT} L${KEY_L} ${BT+KEY_H} L${KEY_R} ${BT+KEY_H} L${KEY_R} ${BT}`;
+const BSK_KEY_T_LEN = 2 * KEY_H + KEY_W;
+const BSK_KEY_B = `M${KEY_L} ${BB} L${KEY_L} ${BB-KEY_H} L${KEY_R} ${BB-KEY_H} L${KEY_R} ${BB}`;
 
-const BSK_CC_R = FW * 0.095;
-
-// Key (paint) areas
-const KEY_W = BW * 0.40;
-const KEY_H = BH * 0.205;
-const KEY_L = FCX - KEY_W / 2;
-const KEY_R = FCX + KEY_W / 2;
-const BSK_KEY_TOP = `M${KEY_L} ${BT2} L${KEY_L} ${BT2 + KEY_H} L${KEY_R} ${BT2 + KEY_H} L${KEY_R} ${BT2}`;
-const BSK_KEY_TOP_LEN = 2 * KEY_H + KEY_W;
-const BSK_KEY_BOT = `M${KEY_L} ${BB2} L${KEY_L} ${BB2 - KEY_H} L${KEY_R} ${BB2 - KEY_H} L${KEY_R} ${BB2}`;
-const BSK_KEY_BOT_LEN = BSK_KEY_TOP_LEN;
-
-// Free throw circles
 const FT_R = KEY_W * 0.52;
-const FT_TOP_Y = BT2 + KEY_H;
-const FT_BOT_Y = BB2 - KEY_H;
+const FT_TOP_Y = BT + KEY_H, FT_BOT_Y = BB - KEY_H;
 
-// 3-point arcs
-const TPD = BH * 0.285; // depth from endline
-const TP_TOP = `M${BL2} ${BT2 + TPD * 0.55} A${BW * 0.52} ${TPD} 0 0 1 ${BR2} ${BT2 + TPD * 0.55}`;
-const TP_TOP_LEN = arcLen(BW * 0.52, 160);
-const TP_BOT = `M${BL2} ${BB2 - TPD * 0.55} A${BW * 0.52} ${TPD} 0 0 0 ${BR2} ${BB2 - TPD * 0.55}`;
-const TP_BOT_LEN = TP_TOP_LEN;
+const TPD = BH * 0.29;
+const TP_T = `M${BL} ${BT+TPD*.52} A${BW*.52} ${TPD} 0 0 1 ${BR} ${BT+TPD*.52}`;
+const TP_T_LEN = arcLen(BW * 0.52, 160);
+const TP_B = `M${BL} ${BB-TPD*.52} A${BW*.52} ${TPD} 0 0 0 ${BR} ${BB-TPD*.52}`;
 
-// Restricted area (small arc near basket)
-const RST_R = KEY_W * 0.27;
-const RST_TOP_CY = BT2 + KEY_H * 0.24;
-const RST_BOT_CY = BB2 - KEY_H * 0.24;
-const BSK_RST_TOP = `M${FCX - RST_R * 0.93} ${RST_TOP_CY} A${RST_R} ${RST_R} 0 0 1 ${FCX + RST_R * 0.93} ${RST_TOP_CY}`;
-const BSK_RST_TOP_LEN = arcLen(RST_R, 155);
-const BSK_RST_BOT = `M${FCX - RST_R * 0.93} ${RST_BOT_CY} A${RST_R} ${RST_R} 0 0 0 ${FCX + RST_R * 0.93} ${RST_BOT_CY}`;
-const BSK_RST_BOT_LEN = BSK_RST_TOP_LEN;
+const RST_R = KEY_W * 0.28;
+const RST_TY = BT + KEY_H * 0.24, RST_BY = BB - KEY_H * 0.24;
+const BSK_RST_T = `M${FCX-RST_R*.92} ${RST_TY} A${RST_R} ${RST_R} 0 0 1 ${FCX+RST_R*.92} ${RST_TY}`;
+const BSK_RST_B = `M${FCX-RST_R*.92} ${RST_BY} A${RST_R} ${RST_R} 0 0 0 ${FCX+RST_R*.92} ${RST_BY}`;
+const BSK_RST_LEN = arcLen(RST_R, 155);
 
-// ── Animated line components ─────────────────────────────────────────────────
-type LineProps = {
-  d: string;
-  len: number;
-  delay: number;
-  dur: number;
-  stroke: string;
-  sw?: number;
-};
-
-function FieldLine({ d, len, delay, dur, stroke, sw = 1.3 }: LineProps) {
-  const offset = useSharedValue(len + 2);
-  useEffect(() => {
-    offset.value = withDelay(delay, withTiming(0, { duration: dur }));
-  }, []);
+// ─── Animated line helpers ────────────────────────────────────────────────────
+type LP = { d: string; len: number; delay: number; dur: number; color: string; glow?: string; sw?: number };
+function FieldLine({ d, len, delay, dur, color, glow, sw = 1.4 }: LP) {
+  const offset = useSharedValue(len + 4);
+  useEffect(() => { offset.value = withDelay(delay, withTiming(0, { duration: dur, easing: Easing.out(Easing.cubic) })); }, []);
   const props = useAnimatedProps(() => ({ strokeDashoffset: offset.value }));
   return (
-    <AnimatedPath
-      d={d}
-      stroke={stroke}
-      strokeWidth={sw}
-      strokeLinecap="round"
-      fill="none"
-      strokeDasharray={`${len} ${len}`}
-      animatedProps={props}
-    />
+    <>
+      {glow && (
+        <AnimatedPath d={d} stroke={glow} strokeWidth={sw + 5} strokeLinecap="round" fill="none"
+          strokeDasharray={`${len} ${len}`} animatedProps={props} opacity={0.3} />
+      )}
+      <AnimatedPath d={d} stroke={color} strokeWidth={sw} strokeLinecap="round" fill="none"
+        strokeDasharray={`${len} ${len}`} animatedProps={props} />
+    </>
   );
 }
 
-type CProps = {
-  cx: number;
-  cy: number;
-  r: number;
-  delay: number;
-  dur: number;
-  stroke: string;
-  sw?: number;
-};
-
-function FieldCircle({ cx, cy, r, delay, dur, stroke, sw = 1.3 }: CProps) {
+type CP = { cx: number; cy: number; r: number; delay: number; dur: number; color: string; glow?: string; sw?: number };
+function FieldCircle({ cx, cy, r, delay, dur, color, glow, sw = 1.4 }: CP) {
   const len = circLen(r);
-  const offset = useSharedValue(len + 2);
-  useEffect(() => {
-    offset.value = withDelay(delay, withTiming(0, { duration: dur }));
-  }, []);
+  const offset = useSharedValue(len + 4);
+  useEffect(() => { offset.value = withDelay(delay, withTiming(0, { duration: dur, easing: Easing.out(Easing.cubic) })); }, []);
   const props = useAnimatedProps(() => ({ strokeDashoffset: offset.value }));
   return (
-    <AnimatedCircle
-      cx={cx}
-      cy={cy}
-      r={r}
-      stroke={stroke}
-      strokeWidth={sw}
-      fill="none"
-      strokeDasharray={`${len} ${len}`}
-      animatedProps={props}
-    />
+    <>
+      {glow && (
+        <AnimatedCircle cx={cx} cy={cy} r={r} stroke={glow} strokeWidth={sw + 5} fill="none"
+          strokeDasharray={`${len} ${len}`} animatedProps={props} opacity={0.3} />
+      )}
+      <AnimatedCircle cx={cx} cy={cy} r={r} stroke={color} strokeWidth={sw} fill="none"
+        strokeDasharray={`${len} ${len}`} animatedProps={props} />
+    </>
   );
 }
 
-// ── Main component ───────────────────────────────────────────────────────────
+// ─── Pulse ring component ────────────────────────────────────────────────────
+function PulseRing({ delay, color }: { delay: number; color: string }) {
+  const scale = useSharedValue(0.3);
+  const opacity = useSharedValue(0);
+  useEffect(() => {
+    opacity.value = withDelay(delay, withTiming(0.8, { duration: 200 }, () => {
+      opacity.value = withTiming(0, { duration: 900 });
+      scale.value = withTiming(3.5, { duration: 1100, easing: Easing.out(Easing.quad) });
+    }));
+  }, []);
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ scale: scale.value }],
+  }));
+  return (
+    <Animated.View style={[styles.ring, { borderColor: color, borderWidth: 2, borderRadius: 70, width: 140, height: 140 }, style]} />
+  );
+}
+
+// ─── Main splash component ────────────────────────────────────────────────────
 export default function SplashEntry() {
   const { user, isLoading } = useAuth();
   const userRef = useRef(user);
   const loadingRef = useRef(isLoading);
-  useEffect(() => {
-    userRef.current = user;
-    loadingRef.current = isLoading;
-  }, [user, isLoading]);
-
-  const fieldsOpacity = useSharedValue(1);
-  const logoOpacity = useSharedValue(0);
-  const logoScale = useSharedValue(0.2);
-  const glowOpacity = useSharedValue(0);
-  const brandOpacity = useSharedValue(0);
-  const brandY = useSharedValue(20);
-  const taglineOpacity = useSharedValue(0);
-  const screenOpacity = useSharedValue(1);
+  useEffect(() => { userRef.current = user; loadingRef.current = isLoading; }, [user, isLoading]);
 
   const navigate = () => {
     if (loadingRef.current) { setTimeout(navigate, 150); return; }
@@ -214,38 +171,78 @@ export default function SplashEntry() {
     else router.replace("/(auth)/welcome");
   };
 
+  // ── Shared values ──
+  const fieldsOpacity  = useSharedValue(1);
+  // Energy burst (frame 2)
+  const burstScale     = useSharedValue(0);
+  const burstOpacity   = useSharedValue(0);
+  // Logo reveal (frame 3)
+  const logoScale      = useSharedValue(0.05);
+  const logoOpacity    = useSharedValue(0);
+  const logoGlowSize   = useSharedValue(0);
+  const logoGlowOpacity = useSharedValue(0);
+  // Crown drop
+  const crownY         = useSharedValue(-60);
+  const crownOpacity   = useSharedValue(0);
+  // Text
+  const brandOpacity   = useSharedValue(0);
+  const brandY         = useSharedValue(24);
+  const taglineOpacity = useSharedValue(0);
+  // Screen
+  const screenOpacity  = useSharedValue(1);
+
   useEffect(() => {
-    // Fields fade to ghost at t=2300ms (drawing completes by ~2100ms)
-    fieldsOpacity.value = withDelay(2300, withTiming(0.1, { duration: 700 }));
+    // ── Phase 1 → 2 transition: fields fade at t=1500ms ──
+    fieldsOpacity.value = withDelay(1500, withTiming(0.12, { duration: 600 }));
 
-    // Glow appears at t=2300ms
-    glowOpacity.value = withDelay(2300, withTiming(0.65, { duration: 600 }));
+    // ── Phase 2: Energy burst at t=1600ms ──
+    burstOpacity.value  = withDelay(1600, withSequence(
+      withTiming(1,   { duration: 200 }),
+      withTiming(0.7, { duration: 300 }),
+      withTiming(0,   { duration: 500 }),
+    ));
+    burstScale.value = withDelay(1600, withTiming(5, { duration: 1000, easing: Easing.out(Easing.quad) }));
 
-    // Logo scales in at t=2400ms
-    logoOpacity.value = withDelay(2400, withTiming(1, { duration: 600 }));
-    logoScale.value = withDelay(2400, withSpring(1, { damping: 7, stiffness: 70 }));
+    // Glow halo behind logo
+    logoGlowOpacity.value = withDelay(1700, withSequence(
+      withTiming(1, { duration: 300 }),
+      withDelay(800, withTiming(0.3, { duration: 600 })),
+    ));
+    logoGlowSize.value = withDelay(1700, withTiming(260, { duration: 800, easing: Easing.out(Easing.quad) }));
 
-    // PLAYRANK at t=3200ms
+    // ── Phase 3: Logo blazes in at t=2000ms ──
+    logoOpacity.value = withDelay(2000, withTiming(1, { duration: 400 }));
+    logoScale.value   = withDelay(2000, withSpring(1, { damping: 6, stiffness: 80, mass: 0.8 }));
+
+    // ── PLAYRANK text at t=3200ms ──
     brandOpacity.value = withDelay(3200, withTiming(1, { duration: 500 }));
-    brandY.value = withDelay(3200, withTiming(0, { duration: 500 }));
+    brandY.value       = withDelay(3200, withTiming(0, { duration: 500, easing: Easing.out(Easing.cubic) }));
+    taglineOpacity.value = withDelay(3700, withTiming(1, { duration: 400 }));
 
-    // Tagline at t=3800ms
-    taglineOpacity.value = withDelay(3800, withTiming(1, { duration: 400 }));
-
-    // Fade out + navigate at t=4800ms
-    screenOpacity.value = withDelay(4800, withTiming(0, { duration: 600 }, (done) => {
+    // ── Fade to welcome at t=4600ms ──
+    screenOpacity.value = withDelay(4600, withTiming(0, { duration: 600 }, (done) => {
       if (done) runOnJS(navigate)();
     }));
   }, []);
 
-  const screenStyle = useAnimatedStyle(() => ({ opacity: screenOpacity.value }));
-  const fieldsStyle = useAnimatedStyle(() => ({ opacity: fieldsOpacity.value }));
-  const glowStyle = useAnimatedStyle(() => ({ opacity: glowOpacity.value }));
-  const logoStyle = useAnimatedStyle(() => ({
+  // ── Animated styles ──
+  const screenStyle  = useAnimatedStyle(() => ({ opacity: screenOpacity.value }));
+  const fieldsStyle  = useAnimatedStyle(() => ({ opacity: fieldsOpacity.value }));
+  const burstStyle   = useAnimatedStyle(() => ({
+    opacity: burstOpacity.value,
+    transform: [{ scale: burstScale.value }],
+  }));
+  const glowStyle = useAnimatedStyle(() => ({
+    opacity: logoGlowOpacity.value,
+    width: logoGlowSize.value,
+    height: logoGlowSize.value,
+    borderRadius: logoGlowSize.value / 2,
+  }));
+  const logoStyle    = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,
     transform: [{ scale: logoScale.value }],
   }));
-  const brandStyle = useAnimatedStyle(() => ({
+  const brandStyle   = useAnimatedStyle(() => ({
     opacity: brandOpacity.value,
     transform: [{ translateY: brandY.value }],
   }));
@@ -255,82 +252,65 @@ export default function SplashEntry() {
 
   return (
     <Animated.View style={[styles.root, screenStyle]}>
-      {/* ── Field lines ── */}
+
+      {/* ── Field layer ── */}
       <Animated.View style={[StyleSheet.absoluteFillObject, fieldsStyle]} pointerEvents="none">
         <Svg width={W} height={SVG_H} style={{ position: "absolute", top: 0, left: 0 }}>
 
-          {/* ─── SOCCER FIELD — BLUE ─── */}
+          {/* SOCCER FIELD — BLUE neon */}
+          <FieldLine d={SOC_OUTER}   len={SOC_OUTER_LEN}  delay={0}   dur={1300} color={`${BLUE}DD`} glow={BLUE}  sw={1.6} />
+          <FieldLine d={SOC_HALF}    len={SOC_HALF_LEN}   delay={180} dur={640}  color={`${BLUE}BB`} glow={BLUE} />
+          <FieldCircle cx={FCX} cy={FCY} r={SOC_CC_R}     delay={320} dur={760}  color={`${BLUE}DD`} glow={BLUE}  sw={1.5} />
+          <FieldLine d={SOC_PEN_T}   len={SOC_PEN_T_LEN}  delay={480} dur={560}  color={`${BLUE}99`} glow={BLUE} />
+          <FieldLine d={SOC_PEN_B}   len={SOC_PEN_T_LEN}  delay={520} dur={560}  color={`${BLUE}99`} glow={BLUE} />
+          <FieldLine d={SOC_GOAL_T}  len={SOC_GOAL_T_LEN} delay={630} dur={360}  color={`${BLUE}80`} />
+          <FieldLine d={SOC_GOAL_B}  len={SOC_GOAL_T_LEN} delay={660} dur={360}  color={`${BLUE}80`} />
+          <FieldLine d={SOC_D_T}     len={SOC_D_LEN}      delay={730} dur={460}  color={`${BLUE}88`} />
+          <FieldLine d={SOC_D_B}     len={SOC_D_LEN}      delay={760} dur={460}  color={`${BLUE}88`} />
+          <FieldLine d={SOC_CTL}     len={SOC_CORNER_LEN} delay={850} dur={240}  color={`${BLUE}80`} />
+          <FieldLine d={SOC_CTR}     len={SOC_CORNER_LEN} delay={870} dur={240}  color={`${BLUE}80`} />
+          <FieldLine d={SOC_CBL}     len={SOC_CORNER_LEN} delay={890} dur={240}  color={`${BLUE}80`} />
+          <FieldLine d={SOC_CBR}     len={SOC_CORNER_LEN} delay={910} dur={240}  color={`${BLUE}80`} />
+          <Circle cx={FCX} cy={FT + FH*0.1} r={2.5} fill={`${BLUE}88`} />
+          <Circle cx={FCX} cy={FB - FH*0.1} r={2.5} fill={`${BLUE}88`} />
+          <Circle cx={FCX} cy={FCY} r={3} fill={`${BLUE}CC`} />
 
-          {/* Outer boundary */}
-          <FieldLine d={SOC_OUTER_PATH} len={SOC_OUTER_LEN} delay={0} dur={1300} stroke={`${BLUE}CC`} sw={1.6} />
-
-          {/* Halfway line */}
-          <FieldLine d={SOC_HALF_PATH} len={SOC_HALF_LEN} delay={180} dur={650} stroke={`${BLUE}B0`} />
-
-          {/* Center circle */}
-          <FieldCircle cx={FCX} cy={FCY} r={SOC_CC_R} delay={320} dur={750} stroke={`${BLUE}CC`} sw={1.5} />
-
-          {/* Penalty areas */}
-          <FieldLine d={SOC_PEN_TOP} len={SOC_PEN_TOP_LEN} delay={480} dur={580} stroke={`${BLUE}99`} />
-          <FieldLine d={SOC_PEN_BOT} len={SOC_PEN_BOT_LEN} delay={520} dur={580} stroke={`${BLUE}99`} />
-
-          {/* Goal areas */}
-          <FieldLine d={SOC_GOAL_TOP} len={SOC_GOAL_TOP_LEN} delay={640} dur={380} stroke={`${BLUE}80`} />
-          <FieldLine d={SOC_GOAL_BOT} len={SOC_GOAL_BOT_LEN} delay={680} dur={380} stroke={`${BLUE}80`} />
-
-          {/* Penalty arcs (D-shape) */}
-          <FieldLine d={SOC_D_TOP} len={SOC_D_TOP_LEN} delay={750} dur={480} stroke={`${BLUE}80`} />
-          <FieldLine d={SOC_D_BOT} len={SOC_D_BOT_LEN} delay={790} dur={480} stroke={`${BLUE}80`} />
-
-          {/* Corner arcs */}
-          <FieldLine d={SOC_CTL} len={SOC_CORNER_LEN} delay={870} dur={250} stroke={`${BLUE}80`} />
-          <FieldLine d={SOC_CTR} len={SOC_CORNER_LEN} delay={890} dur={250} stroke={`${BLUE}80`} />
-          <FieldLine d={SOC_CBL} len={SOC_CORNER_LEN} delay={910} dur={250} stroke={`${BLUE}80`} />
-          <FieldLine d={SOC_CBR} len={SOC_CORNER_LEN} delay={930} dur={250} stroke={`${BLUE}80`} />
-
-          {/* Penalty spots */}
-          <Circle cx={FCX} cy={FT + FH * 0.1} r={2.5} fill={`${BLUE}70`} />
-          <Circle cx={FCX} cy={FB - FH * 0.1} r={2.5} fill={`${BLUE}70`} />
-          <Circle cx={FCX} cy={FCY} r={2.5} fill={`${BLUE}90`} />
-
-          {/* ─── BASKETBALL COURT — GOLD ─── */}
-
-          {/* Outer boundary */}
-          <FieldLine d={BSK_OUTER} len={BSK_OUTER_LEN} delay={680} dur={1100} stroke={`${GOLD}BB`} sw={1.5} />
-
-          {/* Half-court line */}
-          <FieldLine d={BSK_HALF} len={BSK_HALF_LEN} delay={860} dur={520} stroke={`${GOLD}99`} />
-
-          {/* Center circle */}
-          <FieldCircle cx={FCX} cy={FCY} r={BSK_CC_R} delay={1000} dur={680} stroke={`${GOLD}BB`} sw={1.4} />
-
-          {/* Keys (paint areas) */}
-          <FieldLine d={BSK_KEY_TOP} len={BSK_KEY_TOP_LEN} delay={1050} dur={560} stroke={`${GOLD}99`} />
-          <FieldLine d={BSK_KEY_BOT} len={BSK_KEY_BOT_LEN} delay={1100} dur={560} stroke={`${GOLD}99`} />
-
-          {/* Free throw circles */}
-          <FieldCircle cx={FCX} cy={FT_TOP_Y} r={FT_R} delay={1180} dur={620} stroke={`${GOLD}88`} />
-          <FieldCircle cx={FCX} cy={FT_BOT_Y} r={FT_R} delay={1230} dur={620} stroke={`${GOLD}88`} />
-
-          {/* 3-point arcs */}
-          <FieldLine d={TP_TOP} len={TP_TOP_LEN} delay={1280} dur={720} stroke={`${GOLD}BB`} sw={1.5} />
-          <FieldLine d={TP_BOT} len={TP_BOT_LEN} delay={1330} dur={720} stroke={`${GOLD}BB`} sw={1.5} />
-
-          {/* Restricted area arcs */}
-          <FieldLine d={BSK_RST_TOP} len={BSK_RST_TOP_LEN} delay={1480} dur={380} stroke={`${GOLD}77`} />
-          <FieldLine d={BSK_RST_BOT} len={BSK_RST_BOT_LEN} delay={1520} dur={380} stroke={`${GOLD}77`} />
-
-          {/* Backboard lines */}
-          <Path d={`M${FCX - 14} ${BT2} L${FCX + 14} ${BT2}`} stroke={`${GOLD}77`} strokeWidth={2} />
-          <Path d={`M${FCX - 14} ${BB2} L${FCX + 14} ${BB2}`} stroke={`${GOLD}77`} strokeWidth={2} />
+          {/* BASKETBALL COURT — GOLD neon */}
+          <FieldLine d={BSK_OUTER}  len={BSK_OUTER_LEN}  delay={660}  dur={1050} color={`${GOLD}CC`} glow={GOLD} sw={1.5} />
+          <FieldLine d={BSK_HALF}   len={BW}             delay={850}  dur={500}  color={`${GOLD}AA`} glow={GOLD} />
+          <FieldCircle cx={FCX} cy={FCY} r={BSK_CC_R}   delay={980}  dur={660}  color={`${GOLD}CC`} glow={GOLD} sw={1.4} />
+          <FieldLine d={BSK_KEY_T}  len={BSK_KEY_T_LEN}  delay={1030} dur={540}  color={`${GOLD}99`} />
+          <FieldLine d={BSK_KEY_B}  len={BSK_KEY_T_LEN}  delay={1070} dur={540}  color={`${GOLD}99`} />
+          <FieldCircle cx={FCX} cy={FT_TOP_Y} r={FT_R}  delay={1130} dur={600}  color={`${GOLD}88`} />
+          <FieldCircle cx={FCX} cy={FT_BOT_Y} r={FT_R}  delay={1170} dur={600}  color={`${GOLD}88`} />
+          <FieldLine d={TP_T}       len={TP_T_LEN}       delay={1220} dur={700}  color={`${GOLD}CC`} glow={GOLD} sw={1.5} />
+          <FieldLine d={TP_B}       len={TP_T_LEN}       delay={1260} dur={700}  color={`${GOLD}CC`} glow={GOLD} sw={1.5} />
+          <FieldLine d={BSK_RST_T}  len={BSK_RST_LEN}    delay={1380} dur={360}  color={`${GOLD}77`} />
+          <FieldLine d={BSK_RST_B}  len={BSK_RST_LEN}    delay={1410} dur={360}  color={`${GOLD}77`} />
+          <Path d={`M${FCX-14} ${BT} L${FCX+14} ${BT}`} stroke={`${GOLD}88`} strokeWidth={2.5} />
+          <Path d={`M${FCX-14} ${BB} L${FCX+14} ${BB}`} stroke={`${GOLD}88`} strokeWidth={2.5} />
         </Svg>
       </Animated.View>
 
-      {/* ── Glow behind logo ── */}
-      <View style={styles.logoAnchor} pointerEvents="none">
-        <Animated.View style={[styles.glow, glowStyle]} />
+      {/* ── Energy burst (frame 2) ── */}
+      <View style={styles.center} pointerEvents="none">
+        <Animated.View style={[styles.burst, burstStyle]} />
+      </View>
 
-        {/* ── Logo ── */}
+      {/* ── Pulse rings ── */}
+      <View style={styles.center} pointerEvents="none">
+        <PulseRing delay={1620} color={BLUE} />
+      </View>
+      <View style={styles.center} pointerEvents="none">
+        <PulseRing delay={1780} color={GOLD} />
+      </View>
+      <View style={styles.center} pointerEvents="none">
+        <PulseRing delay={1940} color={CYAN} />
+      </View>
+
+      {/* ── Logo glow + logo ── */}
+      <View style={styles.center} pointerEvents="none">
+        <Animated.View style={[styles.logoGlow, glowStyle]} />
         <Animated.View style={[styles.logoWrap, logoStyle]}>
           <Image
             source={require("@/assets/images/playrank-logo-final.png")}
@@ -340,17 +320,16 @@ export default function SplashEntry() {
         </Animated.View>
       </View>
 
-      {/* ── Text ── */}
+      {/* ── Text section ── */}
       <View style={styles.textSection}>
         <Animated.View style={[styles.brandRow, brandStyle]}>
-          <Text style={[styles.brandPlay, { color: "#F8FAFC" }]}>PLAY</Text>
-          <Text style={[styles.brandRank, { color: GOLD }]}>RANK</Text>
+          <Text style={[styles.brandWord, { color: "#F8FAFC" }]}>PLAY</Text>
+          <Text style={[styles.brandWord, { color: GOLD }]}>RANK</Text>
         </Animated.View>
-
         <Animated.View style={[styles.sloganRow, taglineStyle]}>
-          <View style={[styles.sloganLine, { backgroundColor: GOLD }]} />
+          <View style={[styles.dash, { backgroundColor: GOLD }]} />
           <Text style={styles.sloganText}>EVERY MATCH COUNTS</Text>
-          <View style={[styles.sloganLine, { backgroundColor: GOLD }]} />
+          <View style={[styles.dash, { backgroundColor: GOLD }]} />
         </Animated.View>
       </View>
     </Animated.View>
@@ -364,39 +343,45 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  logoAnchor: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  center: {
+    ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
   },
-  glow: {
+  ring: {
     position: "absolute",
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: `${BLUE}20`,
+  },
+  burst: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: BLUE,
     shadowColor: BLUE,
     shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 60,
+    shadowRadius: 40,
+    shadowOpacity: 1,
+  },
+  logoGlow: {
+    position: "absolute",
+    backgroundColor: `${BLUE}18`,
+    shadowColor: BLUE,
+    shadowOffset: { width: 0, height: 0 },
+    shadowRadius: 80,
     shadowOpacity: 1,
   },
   logoWrap: {
     shadowColor: BLUE,
     shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 32,
-    shadowOpacity: 0.7,
+    shadowRadius: 40,
+    shadowOpacity: 0.8,
   },
   logo: {
-    width: 230,
-    height: 230,
+    width: 240,
+    height: 240,
   },
   textSection: {
     position: "absolute",
-    bottom: Platform.OS === "web" ? 90 : 60,
+    bottom: Platform.OS === "web" ? 90 : 55,
     left: 0,
     right: 0,
     alignItems: "center",
@@ -406,14 +391,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "baseline",
   },
-  brandPlay: {
+  brandWord: {
     fontFamily: "Exo2_800ExtraBold",
-    fontSize: 44,
-    letterSpacing: 5,
-  },
-  brandRank: {
-    fontFamily: "Exo2_800ExtraBold",
-    fontSize: 44,
+    fontSize: 46,
     letterSpacing: 5,
   },
   sloganRow: {
@@ -421,7 +401,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
   },
-  sloganLine: {
+  dash: {
     height: 1,
     width: 22,
   },
