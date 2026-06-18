@@ -1,6 +1,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import React, { useEffect } from "react";
 import {
@@ -96,6 +97,104 @@ const SPARKLES = [
   { x: W * 0.88, y: H * 0.62 },
   { x: W * 0.45, y: H * 0.88 },
 ];
+
+// ─── Web Audio singleton ──────────────────────────────────────────────────────
+let _ctx: any = null;
+function getCtx(): any {
+  if (Platform.OS !== "web") return null;
+  try {
+    const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!AC) return null;
+    if (!_ctx) _ctx = new AC();
+    return _ctx;
+  } catch { return null; }
+}
+function tryResume() {
+  const c = getCtx();
+  if (c && c.state === "suspended") c.resume().catch(() => {});
+}
+
+function playElectric() {
+  tryResume();
+  const ctx = getCtx();
+  if (!ctx || ctx.state !== "running") {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), 90);
+    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium), 200);
+    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), 320);
+    return;
+  }
+  try {
+    for (let i = 0; i < 5; i++) {
+      const bsz = Math.floor(ctx.sampleRate * 0.028);
+      const buf = ctx.createBuffer(1, bsz, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let j = 0; j < bsz; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / bsz);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const flt = ctx.createBiquadFilter(); flt.type = "bandpass";
+      flt.frequency.value = 2200 + i * 380; flt.Q.value = 3;
+      const g = ctx.createGain();
+      const t = ctx.currentTime + i * 0.085;
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+      src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+      src.start(t);
+    }
+  } catch {}
+}
+
+function playBurst() {
+  tryResume();
+  const ctx = getCtx();
+  if (!ctx || ctx.state !== "running") {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success), 80);
+    return;
+  }
+  try {
+    const bsz = Math.floor(ctx.sampleRate * 0.22);
+    const buf = ctx.createBuffer(1, bsz, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < bsz; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / bsz) * 0.9;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1400;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.30, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+    src.connect(hp); hp.connect(g); g.connect(ctx.destination); src.start();
+    const osc = ctx.createOscillator(); const og = ctx.createGain();
+    osc.frequency.setValueAtTime(80, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1600, ctx.currentTime + 0.16);
+    og.gain.setValueAtTime(0.18, ctx.currentTime);
+    og.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+    osc.connect(og); og.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.28);
+  } catch {}
+}
+
+function playReveal() {
+  tryResume();
+  const ctx = getCtx();
+  if (!ctx || ctx.state !== "running") {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), 70);
+    setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light), 140);
+    setTimeout(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success), 220);
+    return;
+  }
+  try {
+    const freqs = [220, 330, 440, 660, 880, 1100];
+    freqs.forEach((f, i) => {
+      const osc = ctx.createOscillator(); const g = ctx.createGain();
+      osc.type = i < 2 ? "triangle" : "sine";
+      osc.frequency.value = f;
+      const t = ctx.currentTime + i * 0.055;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.045);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.60);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.65);
+    });
+  } catch {}
+}
 
 // ─── Galaxy background with faint sport field outlines ────────────────────────
 function GalaxyBG() {
@@ -286,6 +385,23 @@ export default function SplashEntry() {
   const ctaY      = useSharedValue(30);
 
   useEffect(() => {
+    // Audio unlock attempt on mount
+    if (Platform.OS === "web") {
+      const unlock = () => { tryResume(); };
+      window.addEventListener("click",      unlock, { once: true });
+      window.addEventListener("touchstart", unlock, { once: true });
+      window.addEventListener("keydown",    unlock, { once: true });
+    }
+
+    // Electric crackle / haptic when fields start drawing
+    setTimeout(playElectric, 120);
+
+    // Burst haptic / sound when fields fade
+    setTimeout(playBurst, 3140);
+
+    // Reveal fanfare / haptic when logo springs in
+    setTimeout(playReveal, 3580);
+
     // Field lines fade at t=2980ms (original 1480 + 1500)
     streamsOp.value = withDelay(2980, withTiming(0.06, { duration: 500 }));
 
