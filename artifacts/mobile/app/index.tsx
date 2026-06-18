@@ -2,7 +2,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import {
   Dimensions,
   Image,
@@ -31,18 +31,33 @@ const BLUE = "#2563EB";
 const GOLD = "#FFD166";
 const BG   = "#0D1117";
 
-// ── Same strip boundaries as welcome screen ──────────────────────────────────
 const LEFT_MAX  = W * 0.26;
 const RIGHT_MIN = W * 0.74;
 const SW = W - 10 - RIGHT_MIN;
 
-// ── Sound helpers ─────────────────────────────────────────────────────────────
-function playElectric() {
-  if (Platform.OS !== "web") { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); return; }
+// ── Web Audio singleton — created once, resumed on first gesture ─────────────
+let _audioCtx: any = null;
+function getCtx() {
+  if (Platform.OS !== "web") return null;
   try {
-    const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
+    const AC = (window as any).AudioContext || (window as any).webkitAudioContext;
+    if (!AC) return null;
+    if (!_audioCtx) _audioCtx = new AC();
+    if (_audioCtx.state === "suspended") _audioCtx.resume();
+    return _audioCtx;
+  } catch { return null; }
+}
+
+// Call once to unlock AudioContext on first user gesture (touch / click)
+function unlockAudio() {
+  const ctx = getCtx();
+  if (ctx && ctx.state === "suspended") ctx.resume();
+}
+
+function playElectric() {
+  const ctx = getCtx();
+  if (!ctx) { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); return; }
+  try {
     for (let i = 0; i < 4; i++) {
       const bsz = Math.floor(ctx.sampleRate * 0.025);
       const buf = ctx.createBuffer(1, bsz, ctx.sampleRate);
@@ -52,52 +67,50 @@ function playElectric() {
       const flt = ctx.createBiquadFilter(); flt.type = "bandpass"; flt.frequency.value = 2400 + i * 300;
       const g = ctx.createGain();
       const t = ctx.currentTime + i * 0.09;
-      g.gain.setValueAtTime(0.055, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
+      g.gain.setValueAtTime(0.07, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
       src.connect(flt); flt.connect(g); g.connect(ctx.destination); src.start(t);
     }
   } catch {}
 }
 
 function playBurst() {
-  if (Platform.OS !== "web") { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); return; }
+  const ctx = getCtx();
+  if (!ctx) { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); return; }
   try {
-    const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const bsz = Math.floor(ctx.sampleRate * 0.18);
+    // Noise swoosh
+    const bsz = Math.floor(ctx.sampleRate * 0.20);
     const buf = ctx.createBuffer(1, bsz, ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < bsz; i++) d[i] = Math.random() * 2 - 1;
     const src = ctx.createBufferSource(); src.buffer = buf;
     const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1800;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.18, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    g.gain.setValueAtTime(0.22, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.20);
     src.connect(hp); hp.connect(g); g.connect(ctx.destination); src.start();
+    // Rising pitch
     const osc = ctx.createOscillator(); const og = ctx.createGain();
-    osc.frequency.setValueAtTime(180, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(1100, ctx.currentTime + 0.12);
-    og.gain.setValueAtTime(0.10, ctx.currentTime);
-    og.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
-    osc.connect(og); og.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.18);
+    osc.frequency.setValueAtTime(160, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.14);
+    og.gain.setValueAtTime(0.13, ctx.currentTime);
+    og.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+    osc.connect(og); og.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.22);
   } catch {}
 }
 
 function playReveal() {
-  if (Platform.OS !== "web") { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); return; }
+  const ctx = getCtx();
+  if (!ctx) { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); return; }
   try {
-    const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
     [330, 440, 660, 880].forEach((f, i) => {
       const osc = ctx.createOscillator(); const g = ctx.createGain();
       osc.type = "sine"; osc.frequency.value = f;
-      const t = ctx.currentTime + i * 0.055;
+      const t = ctx.currentTime + i * 0.06;
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.07, t + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.5);
+      g.gain.linearRampToValueAtTime(0.09, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.50);
+      osc.connect(g); g.connect(ctx.destination); osc.start(t); osc.stop(t + 0.55);
     });
   } catch {}
 }
@@ -138,7 +151,7 @@ const B = {
   keyBV:    { d: `M${RIGHT_MIN+SW*.22} ${H*.60} L${RIGHT_MIN+SW*.22} ${H*.80}`, len: linLen(H*.60,H*.80) },
 };
 
-// ── Animated line ─────────────────────────────────────────────────────────────
+// ── Animated line (thin core + 2 glow halos) ─────────────────────────────────
 type LP = { d: string; len: number; delay: number; dur: number; color: string; coreW?: number };
 function FieldLine({ d, len, delay, dur, color, coreW = 0.65 }: LP) {
   const offset = useSharedValue(len + 4);
@@ -158,7 +171,7 @@ function FieldLine({ d, len, delay, dur, color, coreW = 0.65 }: LP) {
   );
 }
 
-// ── Sparkle ───────────────────────────────────────────────────────────────────
+// ── Sparkle at line intersections ─────────────────────────────────────────────
 function Sparkle({ x, y, delay, color }: { x: number; y: number; delay: number; color: string }) {
   const op = useSharedValue(0);
   const sc = useSharedValue(0.1);
@@ -182,7 +195,28 @@ function Sparkle({ x, y, delay, color }: { x: number; y: number; delay: number; 
   );
 }
 
-// ── Pulse ring ────────────────────────────────────────────────────────────────
+// ── Logo-ring that erupts at the burst ───────────────────────────────────────
+function LogoRing({ delay, color, size }: { delay: number; color: string; size: number }) {
+  const sc = useSharedValue(0.5);
+  const op = useSharedValue(0);
+  useEffect(() => {
+    op.value = withDelay(delay, withSequence(
+      withTiming(0.85, { duration: 140 }),
+      withTiming(0, { duration: 860 }),
+    ));
+    sc.value = withDelay(delay, withTiming(2.8, { duration: 1000, easing: Easing.out(Easing.quad) }));
+  }, []);
+  const style = useAnimatedStyle(() => ({ opacity: op.value, transform: [{ scale: sc.value }] }));
+  return (
+    <Animated.View style={[{
+      position: "absolute",
+      width: size, height: size, borderRadius: size / 2,
+      borderWidth: 1.5, borderColor: color,
+    }, style]} />
+  );
+}
+
+// ── Pulse ring (burst) ────────────────────────────────────────────────────────
 function PulseRing({ delay, color }: { delay: number; color: string }) {
   const sc = useSharedValue(0.4);
   const op = useSharedValue(0);
@@ -200,26 +234,55 @@ function PulseRing({ delay, color }: { delay: number; color: string }) {
 // ── Main ──────────────────────────────────────────────────────────────────────
 export default function SplashEntry() {
   const { user } = useAuth();
+  const audioUnlocked = useRef(false);
 
   // Shared values
-  const fieldsOp = useSharedValue(1);
-  const burstOp  = useSharedValue(0);
-  const burstSc  = useSharedValue(0);
-  const logoOp   = useSharedValue(0);
-  const logoSc   = useSharedValue(0.06);
-  const brandOp  = useSharedValue(0);
-  const brandY   = useSharedValue(20);
-  const tagOp    = useSharedValue(0);
-  // CTA buttons — fade in AFTER animation instead of auto-navigating
-  const ctaOp    = useSharedValue(0);
-  const ctaY     = useSharedValue(28);
+  const fieldsOp   = useSharedValue(1);
+  const burstOp    = useSharedValue(0);
+  const burstSc    = useSharedValue(0);
+
+  // Logo build sequence
+  const ghostOp    = useSharedValue(0.06);  // faint ghost visible from the start
+  const ghostSc    = useSharedValue(0.88);
+  const logoFlashOp= useSharedValue(0);     // bright flash at ignition
+  const logoOp     = useSharedValue(0);     // final full-opacity logo
+  const logoSc     = useSharedValue(0.72);
+  const logoGlowOp = useSharedValue(0);
+
+  const brandOp    = useSharedValue(0);
+  const brandY     = useSharedValue(20);
+  const tagOp      = useSharedValue(0);
+  const ctaOp      = useSharedValue(0);
+  const ctaY       = useSharedValue(28);
 
   useEffect(() => {
+    // Attempt to unlock audio immediately (may succeed if coming from a gesture)
+    getCtx();
+
+    // Also unlock on first touch/click (standard web audio pattern)
+    if (Platform.OS === "web") {
+      const unlock = () => { unlockAudio(); audioUnlocked.current = true; };
+      window.addEventListener("touchstart", unlock, { once: true });
+      window.addEventListener("mousedown",  unlock, { once: true });
+      return () => {
+        window.removeEventListener("touchstart", unlock);
+        window.removeEventListener("mousedown",  unlock);
+      };
+    }
+  }, []);
+
+  useEffect(() => {
+    // Ghost logo is visible from the very first frame
+    ghostOp.value = withTiming(0.07, { duration: 400 });
+
+    // Lines start drawing; sound fires at 60ms
     setTimeout(playElectric, 60);
 
+    // Fields ghost out at t=1500
     fieldsOp.value = withDelay(1500, withTiming(0.10, { duration: 550 }));
 
-    burstOp.value  = withDelay(1620, withSequence(
+    // BURST at t=1620 — lines converge energy into center
+    burstOp.value = withDelay(1620, withSequence(
       withTiming(1, { duration: 160 }),
       withTiming(0.6, { duration: 280 }),
       withTiming(0, { duration: 480 }),
@@ -227,26 +290,41 @@ export default function SplashEntry() {
     burstSc.value = withDelay(1620, withTiming(6, { duration: 920, easing: Easing.out(Easing.quad) }));
     setTimeout(playBurst, 1620);
 
-    logoOp.value = withDelay(2080, withTiming(1, { duration: 420 }));
-    logoSc.value = withDelay(2080, withSpring(1, { damping: 5.5, stiffness: 70, mass: 0.85 }));
-    setTimeout(playReveal, 2080);
+    // At burst: ghost flashes bright, then the real logo appears
+    logoFlashOp.value = withDelay(1680, withSequence(
+      withTiming(0.55, { duration: 120 }),   // ghost blasts to near-full
+      withTiming(0, { duration: 350 }),      // flares out as real logo takes over
+    ));
+    ghostOp.value = withDelay(1680, withTiming(0, { duration: 500 }));  // ghost fades away
 
-    brandOp.value = withDelay(3300, withTiming(1, { duration: 450 }));
-    brandY.value  = withDelay(3300, withTiming(0, { duration: 450, easing: Easing.out(Easing.cubic) }));
+    // Real logo materialises at t=2050 with spring bounce
+    logoOp.value  = withDelay(2050, withTiming(1, { duration: 380 }));
+    logoSc.value  = withDelay(2050, withSpring(1, { damping: 5.5, stiffness: 68, mass: 0.85 }));
+    logoGlowOp.value = withDelay(2050, withSequence(
+      withTiming(1, { duration: 280 }),
+      withTiming(0.60, { duration: 600 }),
+    ));
+    setTimeout(playReveal, 2050);
 
-    tagOp.value = withDelay(3840, withTiming(1, { duration: 360 }));
+    // Text
+    brandOp.value = withDelay(3280, withTiming(1, { duration: 450 }));
+    brandY.value  = withDelay(3280, withTiming(0, { duration: 450, easing: Easing.out(Easing.cubic) }));
+    tagOp.value   = withDelay(3820, withTiming(1, { duration: 360 }));
 
-    // CTA buttons slide up after tagline — NO auto-navigation
-    ctaOp.value = withDelay(4300, withTiming(1, { duration: 500 }));
-    ctaY.value  = withDelay(4300, withTiming(0, { duration: 500, easing: Easing.out(Easing.cubic) }));
+    // CTA buttons slide up — no auto-navigation
+    ctaOp.value = withDelay(4280, withTiming(1, { duration: 520 }));
+    ctaY.value  = withDelay(4280, withTiming(0, { duration: 520, easing: Easing.out(Easing.cubic) }));
   }, []);
 
-  const fieldsStyle = useAnimatedStyle(() => ({ opacity: fieldsOp.value }));
-  const burstStyle  = useAnimatedStyle(() => ({ opacity: burstOp.value, transform: [{ scale: burstSc.value }] }));
-  const logoStyle   = useAnimatedStyle(() => ({ opacity: logoOp.value, transform: [{ scale: logoSc.value }] }));
-  const brandStyle  = useAnimatedStyle(() => ({ opacity: brandOp.value, transform: [{ translateY: brandY.value }] }));
-  const tagStyle    = useAnimatedStyle(() => ({ opacity: tagOp.value }));
-  const ctaStyle    = useAnimatedStyle(() => ({ opacity: ctaOp.value, transform: [{ translateY: ctaY.value }] }));
+  const fieldsStyle    = useAnimatedStyle(() => ({ opacity: fieldsOp.value }));
+  const burstStyle     = useAnimatedStyle(() => ({ opacity: burstOp.value, transform: [{ scale: burstSc.value }] }));
+  const ghostStyle     = useAnimatedStyle(() => ({ opacity: ghostOp.value, transform: [{ scale: ghostSc.value }] }));
+  const logoFlashStyle = useAnimatedStyle(() => ({ opacity: logoFlashOp.value }));
+  const logoStyle      = useAnimatedStyle(() => ({ opacity: logoOp.value, transform: [{ scale: logoSc.value }] }));
+  const logoGlowStyle  = useAnimatedStyle(() => ({ opacity: logoGlowOp.value }));
+  const brandStyle     = useAnimatedStyle(() => ({ opacity: brandOp.value, transform: [{ translateY: brandY.value }] }));
+  const tagStyle       = useAnimatedStyle(() => ({ opacity: tagOp.value }));
+  const ctaStyle       = useAnimatedStyle(() => ({ opacity: ctaOp.value, transform: [{ translateY: ctaY.value }] }));
 
   const sparks: Array<{ x: number; y: number; delay: number; color: string }> = [
     { x: 10,              y: H*.04,  delay: 130,  color: BLUE },
@@ -256,20 +334,22 @@ export default function SplashEntry() {
     { x: 10,              y: H*.80,  delay: 820,  color: BLUE },
     { x: W-10,            y: H*.04,  delay: 180,  color: GOLD },
     { x: RIGHT_MIN,       y: H*.16,  delay: 400,  color: GOLD },
-    { x: RIGHT_MIN+SW*.22, y: H*.23, delay: 620,  color: GOLD },
+    { x: RIGHT_MIN+SW*.22,y: H*.23,  delay: 620,  color: GOLD },
     { x: W-10,            y: H*.23,  delay: 720,  color: GOLD },
     { x: RIGHT_MIN,       y: H*.42,  delay: 900,  color: GOLD },
     { x: W-10,            y: H*.80,  delay: 960,  color: GOLD },
   ];
 
-  return (
-    <View style={styles.root}>
+  const LOGO_SIZE = Math.min(W * 0.84, 340);
 
-      {/* ── Field lines ── */}
+  return (
+    <View style={styles.root} onTouchStart={unlockAudio}>
+
+      {/* ── Field lines layer ── */}
       <Animated.View style={[StyleSheet.absoluteFillObject, fieldsStyle]} pointerEvents="none">
         <Svg width={W} height={H} style={StyleSheet.absoluteFillObject}>
           <Defs>
-            <RadialGradient id="gGold" cx="50%" cy="23%" r="52%">
+            <RadialGradient id="gGold" cx="50%" cy="28%" r="52%">
               <Stop offset="0%"   stopColor="#FFCC00" stopOpacity="0.35" />
               <Stop offset="30%"  stopColor="#FFB800" stopOpacity="0.14" />
               <Stop offset="65%"  stopColor={GOLD}    stopOpacity="0.04" />
@@ -281,21 +361,16 @@ export default function SplashEntry() {
               <Stop offset="100%" stopColor={BLUE}    stopOpacity="0" />
             </RadialGradient>
           </Defs>
-          <Ellipse cx={W/2} cy={H*.23} rx={W*.80} ry={H*.28} fill="url(#gGold)" />
+          <Ellipse cx={W/2} cy={H*.28} rx={W*.80} ry={H*.28} fill="url(#gGold)" />
           <Ellipse cx={W/2} cy={H*.43} rx={W*.75} ry={H*.26} fill="url(#gBlue)" />
           {/* Soccer ball top-left */}
-          <Circle cx={W*.09} cy={H*.083} r={22} fill="#182840" opacity={0.92} />
-          <Circle cx={W*.09} cy={H*.083} r={22} stroke="#4B90F8" strokeWidth={1.2} fill="none" opacity={0.60} />
-          <Circle cx={W*.09} cy={H*.083} r={7}  fill="#234285" opacity={0.80} />
-          <Path d={`M${W*.09} ${H*.083-7} L${W*.09-6} ${H*.083+3.5} L${W*.09+6} ${H*.083+3.5} Z`} fill="#3B82F6" opacity={0.65} />
-          {/* Small soccer ball bottom-left */}
-          <Circle cx={W*.09} cy={H*.685} r={13} fill="#182840" opacity={0.50} />
-          <Circle cx={W*.09} cy={H*.685} r={13} stroke="#4B90F8" strokeWidth={1} fill="none" opacity={0.38} />
-          <Circle cx={W*.09} cy={H*.685} r={4}  fill="#234285" opacity={0.45} />
+          <Circle cx={W*.09} cy={H*.07} r={20} fill="#182840" opacity={0.90} />
+          <Circle cx={W*.09} cy={H*.07} r={20} stroke="#4B90F8" strokeWidth={1.2} fill="none" opacity={0.55} />
+          <Circle cx={W*.09} cy={H*.07} r={6}  fill="#234285" opacity={0.80} />
+          <Path d={`M${W*.09} ${H*.07-6} L${W*.09-5} ${H*.07+3} L${W*.09+5} ${H*.07+3} Z`} fill="#3B82F6" opacity={0.65} />
         </Svg>
 
         <Svg width={W} height={H} style={StyleSheet.absoluteFillObject}>
-          {/* LEFT — soccer */}
           <FieldLine {...S.outerV}   delay={0}   dur={1150} color={BLUE} coreW={0.65} />
           <FieldLine {...S.topH}     delay={70}  dur={500}  color={BLUE} coreW={0.65} />
           <FieldLine {...S.botH}     delay={90}  dur={500}  color={BLUE} coreW={0.65} />
@@ -310,7 +385,7 @@ export default function SplashEntry() {
           <FieldLine {...S.penBotH1} delay={700} dur={300}  color={BLUE} coreW={0.55} />
           <FieldLine {...S.penBotV}  delay={755} dur={290}  color={BLUE} coreW={0.55} />
           <FieldLine {...S.penBotH2} delay={810} dur={280}  color={BLUE} coreW={0.50} />
-          {/* RIGHT — basketball */}
+
           <FieldLine {...B.outerV}   delay={50}  dur={1100} color={GOLD} coreW={0.65} />
           <FieldLine {...B.topH}     delay={110} dur={460}  color={GOLD} coreW={0.65} />
           <FieldLine {...B.botH}     delay={130} dur={460}  color={GOLD} coreW={0.65} />
@@ -328,7 +403,7 @@ export default function SplashEntry() {
         {sparks.map((s, i) => <Sparkle key={i} {...s} />)}
       </Animated.View>
 
-      {/* ── Burst ── */}
+      {/* ── Burst energy ── */}
       <View style={styles.center} pointerEvents="none">
         <Animated.View style={[styles.burst, burstStyle]} />
       </View>
@@ -342,15 +417,35 @@ export default function SplashEntry() {
         <PulseRing delay={1960} color={`${BLUE}88`} />
       </View>
 
-      {/* ── Logo (centered in top ~60% of screen) ── */}
+      {/* ── Logo build sequence ── */}
       <View style={styles.logoArea} pointerEvents="none">
-        <Animated.View style={[styles.logoWrap, logoStyle]}>
-          <Image
-            source={require("@/assets/images/playrank-logo-final.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+
+        {/* Gold glow halo that ignites at burst */}
+        <Animated.View style={[styles.logoGlow, logoGlowStyle]} />
+
+        {/* Logo rings erupting at moment of reveal */}
+        <View style={[StyleSheet.absoluteFillObject, { alignItems: "center", justifyContent: "center" }]}>
+          <LogoRing delay={2050} color={GOLD}    size={LOGO_SIZE * 0.92} />
+          <LogoRing delay={2160} color={BLUE}    size={LOGO_SIZE * 0.92} />
+          <LogoRing delay={2280} color={`${GOLD}66`} size={LOGO_SIZE * 0.92} />
+        </View>
+
+        {/* Ghost logo — dimly visible from start, flares then vanishes */}
+        <Animated.View style={[styles.logoWrap, ghostStyle, { position: "absolute" }]}>
+          <Image source={require("@/assets/images/playrank-logo-final.png")}
+            style={{ width: LOGO_SIZE, height: LOGO_SIZE }} resizeMode="contain" />
         </Animated.View>
+        <Animated.View style={[styles.logoWrap, logoFlashStyle, { position: "absolute" }]}>
+          <Image source={require("@/assets/images/playrank-logo-final.png")}
+            style={{ width: LOGO_SIZE, height: LOGO_SIZE }} resizeMode="contain" />
+        </Animated.View>
+
+        {/* Real logo */}
+        <Animated.View style={[styles.logoWrap, logoStyle]}>
+          <Image source={require("@/assets/images/playrank-logo-final.png")}
+            style={{ width: LOGO_SIZE, height: LOGO_SIZE }} resizeMode="contain" />
+        </Animated.View>
+
         <Animated.View style={[styles.brandRow, brandStyle]}>
           <Text style={[styles.brandWord, { color: "#EEF2FF" }]}>PLAY</Text>
           <Text style={[styles.brandWord, { color: GOLD }]}>RANK</Text>
@@ -362,57 +457,45 @@ export default function SplashEntry() {
         </Animated.View>
       </View>
 
-      {/* ── CTA — slides up after animation, user must press ── */}
+      {/* ── CTA ── */}
       <Animated.View style={[styles.cta, ctaStyle]}>
-
-        {/* SIGN IN — solid blue */}
-        <TouchableOpacity
-          style={styles.btnPrimary}
+        <TouchableOpacity style={styles.btnPrimary} activeOpacity={0.85}
           onPress={async () => {
+            unlockAudio();
             await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             if (user) router.replace("/(tabs)/");
             else router.push("/(auth)/login");
-          }}
-          activeOpacity={0.85}
-        >
+          }}>
           <Feather name="user" size={19} color="#fff" />
           <Text style={styles.btnPrimaryText}>SIGN IN</Text>
         </TouchableOpacity>
 
-        {/* REGISTER — outlined */}
-        <TouchableOpacity
-          style={styles.btnSecondary}
+        <TouchableOpacity style={styles.btnSecondary} activeOpacity={0.85}
           onPress={async () => {
+            unlockAudio();
             await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             router.push("/(auth)/register");
-          }}
-          activeOpacity={0.85}
-        >
+          }}>
           <Feather name="user-plus" size={19} color={BLUE} />
           <Text style={styles.btnSecondaryText}>REGISTER</Text>
         </TouchableOpacity>
 
-        {/* or divider */}
         <View style={styles.orRow}>
           <View style={styles.orLine} />
           <Text style={styles.orText}>or</Text>
           <View style={styles.orLine} />
         </View>
 
-        {/* Continue with Email — dark outlined */}
-        <TouchableOpacity
-          style={styles.btnEmail}
+        <TouchableOpacity style={styles.btnEmail} activeOpacity={0.85}
           onPress={async () => {
+            unlockAudio();
             await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             router.push("/(auth)/login");
-          }}
-          activeOpacity={0.85}
-        >
+          }}>
           <Feather name="mail" size={19} color="#64748B" />
           <Text style={styles.btnEmailText}>Continue with Email</Text>
         </TouchableOpacity>
 
-        {/* Footer */}
         <View style={styles.footerBlock}>
           <Text style={styles.footerText}>ALL PLATFORMS. ONE RANK.</Text>
           <View style={styles.platforms}>
@@ -434,13 +517,15 @@ export default function SplashEntry() {
   );
 }
 
+const LOGO_SIZE = Math.min(W * 0.84, 340);
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: BG,
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBottom: Platform.OS === "web" ? 28 : 16,
+    paddingBottom: Platform.OS === "web" ? 24 : 14,
   },
   center: {
     ...StyleSheet.absoluteFillObject,
@@ -461,45 +546,51 @@ const styles = StyleSheet.create({
     backgroundColor: BLUE,
     shadowColor: BLUE,
     shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 48,
+    shadowRadius: 52,
     shadowOpacity: 1,
   },
 
-  /* Logo block */
+  /* Logo */
   logoArea: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingTop: Platform.OS === "web" ? 48 : 20,
-    gap: 4,
+    paddingTop: Platform.OS === "web" ? 44 : 16,
+    gap: 2,
+  },
+  logoGlow: {
+    position: "absolute",
+    width: LOGO_SIZE * 1.1,
+    height: LOGO_SIZE * 0.6,
+    borderRadius: LOGO_SIZE * 0.3,
+    backgroundColor: "transparent",
+    shadowColor: "#FFCC00",
+    shadowOffset: { width: 0, height: 0 },
+    shadowRadius: 60,
+    shadowOpacity: 1,
+    top: -LOGO_SIZE * 0.05,
   },
   logoWrap: {
     shadowColor: BLUE,
     shadowOffset: { width: 0, height: 0 },
-    shadowRadius: 40,
-    shadowOpacity: 0.80,
-  },
-  logo: {
-    width:  W * 0.70,
-    height: W * 0.70,
-    maxWidth:  290,
-    maxHeight: 290,
+    shadowRadius: 44,
+    shadowOpacity: 0.85,
   },
   brandRow: {
     flexDirection: "row",
     alignItems: "baseline",
-    marginTop: -10,
+    marginTop: -14,
   },
   brandWord: {
     fontFamily: "Exo2_800ExtraBold",
-    fontSize: 42,
+    fontSize: 44,
     letterSpacing: 5,
   },
   tagRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginTop: 4,
+    marginTop: 5,
   },
   tagDash: {
     height: 1.5,
@@ -563,7 +654,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 10,
     width: "100%",
-    marginTop: 2,
   },
   orLine: {
     flex: 1,
@@ -594,8 +684,8 @@ const styles = StyleSheet.create({
   },
   footerBlock: {
     alignItems: "center",
-    gap: 10,
-    marginTop: 4,
+    gap: 9,
+    marginTop: 2,
   },
   footerText: {
     fontFamily: "Exo2_600SemiBold",
