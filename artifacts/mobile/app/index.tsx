@@ -154,19 +154,19 @@ function GalaxyBG() {
         <Rect x={0} y={0} width={W} height={H} fill="url(#neb4)" />
         <Rect x={0} y={0} width={W} height={H} fill="url(#neb5)" />
 
-        {/* Faint soccer field ghost lines */}
-        <Path d={sfOuter}  fill="none" stroke={BLUE} strokeWidth={0.8} opacity={0.07} />
-        <Path d={sfCircle} fill="none" stroke={BLUE} strokeWidth={0.8} opacity={0.07} />
-        <Path d={sfLeft}   fill="none" stroke={BLUE} strokeWidth={0.8} opacity={0.07} />
-        <Path d={sfRight}  fill="none" stroke={BLUE} strokeWidth={0.8} opacity={0.07} />
+        {/* Soccer field ghost lines */}
+        <Path d={sfOuter}  fill="none" stroke={BLUE} strokeWidth={1.4} opacity={0.22} />
+        <Path d={sfCircle} fill="none" stroke={BLUE} strokeWidth={1.4} opacity={0.22} />
+        <Path d={sfLeft}   fill="none" stroke={BLUE} strokeWidth={1.4} opacity={0.22} />
+        <Path d={sfRight}  fill="none" stroke={BLUE} strokeWidth={1.4} opacity={0.22} />
 
-        {/* Faint basketball court ghost lines */}
-        <Path d={bcOuter}  fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
-        <Path d={bcCircle} fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
-        <Path d={bcKeyL}   fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
-        <Path d={bcKeyR}   fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
-        <Path d={bc3ptL}   fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
-        <Path d={bc3ptR}   fill="none" stroke={GOLD} strokeWidth={0.8} opacity={0.07} />
+        {/* Basketball court ghost lines */}
+        <Path d={bcOuter}  fill="none" stroke={GOLD} strokeWidth={1.4} opacity={0.22} />
+        <Path d={bcCircle} fill="none" stroke={GOLD} strokeWidth={1.4} opacity={0.22} />
+        <Path d={bcKeyL}   fill="none" stroke={GOLD} strokeWidth={1.4} opacity={0.22} />
+        <Path d={bcKeyR}   fill="none" stroke={GOLD} strokeWidth={1.4} opacity={0.22} />
+        <Path d={bc3ptL}   fill="none" stroke={GOLD} strokeWidth={1.4} opacity={0.22} />
+        <Path d={bc3ptR}   fill="none" stroke={GOLD} strokeWidth={1.4} opacity={0.22} />
 
         {/* Star field */}
         {STARS.map((s, i) => (
