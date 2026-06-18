@@ -23,7 +23,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import Svg, { Defs, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const { width: W, height: H } = Dimensions.get("window");
@@ -38,6 +38,120 @@ const GY = H * 0.355; // gold/crown Y
 const RY = H * 0.435; // blue/R Y
 
 const LOGO_SIZE = Math.min(W * 0.82, 330);
+
+// ─── Deterministic star field (LCG seeded) ───────────────────────────────────
+const STARS = (() => {
+  const arr: Array<{ x: number; y: number; r: number; op: number; c: string }> = [];
+  const palette = ["#FFFFFF", "#D4E8FF", "#FFE8CC", "#C8D8FF", "#F0F8FF"];
+  let s = 0xCAFEBABE >>> 0;
+  for (let i = 0; i < 130; i++) {
+    s = ((s * 1664525 + 1013904223) >>> 0);
+    const x = (s / 4294967296) * W;
+    s = ((s * 1664525 + 1013904223) >>> 0);
+    const y = (s / 4294967296) * H;
+    s = ((s * 1664525 + 1013904223) >>> 0);
+    const r = 0.30 + (s / 4294967296) * 1.70;
+    s = ((s * 1664525 + 1013904223) >>> 0);
+    const op = 0.10 + (s / 4294967296) * 0.90;
+    s = ((s * 1664525 + 1013904223) >>> 0);
+    const ci = Math.floor((s / 4294967296) * palette.length);
+    arr.push({ x, y, r, op, c: palette[ci] });
+  }
+  return arr;
+})();
+
+// Bright cross-sparkle positions (hand-placed for composition)
+const SPARKLES = [
+  { x: W * 0.82, y: H * 0.07 },
+  { x: W * 0.12, y: H * 0.14 },
+  { x: W * 0.68, y: H * 0.22 },
+  { x: W * 0.25, y: H * 0.72 },
+  { x: W * 0.88, y: H * 0.62 },
+  { x: W * 0.45, y: H * 0.88 },
+];
+
+// ─── Galaxy background ────────────────────────────────────────────────────────
+function GalaxyBG() {
+  return (
+    <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+      {/* Deep-space base gradient */}
+      <LinearGradient
+        colors={["#020407", "#050A10", "#080E18", "#050A10", "#020407"]}
+        locations={[0, 0.15, 0.55, 0.85, 1]}
+        style={StyleSheet.absoluteFillObject}
+      />
+
+      <Svg width={W} height={H} style={StyleSheet.absoluteFillObject}>
+        <Defs>
+          {/* Purple/violet nebula — top-right */}
+          <RadialGradient id="neb1" cx="78%" cy="14%" r="58%">
+            <Stop offset="0%"   stopColor="#9333EA" stopOpacity="0.32" />
+            <Stop offset="35%"  stopColor="#6D28D9" stopOpacity="0.16" />
+            <Stop offset="70%"  stopColor="#4C1D95" stopOpacity="0.05" />
+            <Stop offset="100%" stopColor="#4C1D95" stopOpacity="0" />
+          </RadialGradient>
+          {/* Deep-blue nebula — left-center */}
+          <RadialGradient id="neb2" cx="12%" cy="46%" r="52%">
+            <Stop offset="0%"   stopColor="#2563EB" stopOpacity="0.25" />
+            <Stop offset="45%"  stopColor="#1E3A8A" stopOpacity="0.09" />
+            <Stop offset="100%" stopColor="#1E3A8A" stopOpacity="0" />
+          </RadialGradient>
+          {/* Teal/cyan nebula — bottom-center */}
+          <RadialGradient id="neb3" cx="52%" cy="94%" r="55%">
+            <Stop offset="0%"   stopColor="#0891B2" stopOpacity="0.22" />
+            <Stop offset="50%"  stopColor="#0E7490" stopOpacity="0.07" />
+            <Stop offset="100%" stopColor="#0E7490" stopOpacity="0" />
+          </RadialGradient>
+          {/* Magenta accent — top-center */}
+          <RadialGradient id="neb4" cx="42%" cy="3%" r="38%">
+            <Stop offset="0%"   stopColor="#DB2777" stopOpacity="0.14" />
+            <Stop offset="60%"  stopColor="#9D174D" stopOpacity="0.04" />
+            <Stop offset="100%" stopColor="#9D174D" stopOpacity="0" />
+          </RadialGradient>
+          {/* Gold warmth — around logo center */}
+          <RadialGradient id="neb5" cx="50%" cy="40%" r="30%">
+            <Stop offset="0%"   stopColor="#B45309" stopOpacity="0.10" />
+            <Stop offset="100%" stopColor="#B45309" stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+
+        {/* Nebula fills */}
+        <Rect x={0} y={0} width={W} height={H} fill="url(#neb1)" />
+        <Rect x={0} y={0} width={W} height={H} fill="url(#neb2)" />
+        <Rect x={0} y={0} width={W} height={H} fill="url(#neb3)" />
+        <Rect x={0} y={0} width={W} height={H} fill="url(#neb4)" />
+        <Rect x={0} y={0} width={W} height={H} fill="url(#neb5)" />
+
+        {/* Star field */}
+        {STARS.map((s, i) => (
+          <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill={s.c} opacity={s.op} />
+        ))}
+
+        {/* Bright 4-pointed sparkle stars */}
+        {SPARKLES.map((sp, i) => (
+          <React.Fragment key={`sp${i}`}>
+            <Line x1={sp.x} y1={sp.y - 5} x2={sp.x} y2={sp.y + 5}
+              stroke="#FFFFFF" strokeWidth={0.9} opacity={0.65} />
+            <Line x1={sp.x - 5} y1={sp.y} x2={sp.x + 5} y2={sp.y}
+              stroke="#FFFFFF" strokeWidth={0.9} opacity={0.65} />
+            <Line x1={sp.x - 3} y1={sp.y - 3} x2={sp.x + 3} y2={sp.y + 3}
+              stroke="#FFFFFF" strokeWidth={0.5} opacity={0.30} />
+            <Line x1={sp.x + 3} y1={sp.y - 3} x2={sp.x - 3} y2={sp.y + 3}
+              stroke="#FFFFFF" strokeWidth={0.5} opacity={0.30} />
+            <Circle cx={sp.x} cy={sp.y} r={1.2} fill="#FFFFFF" opacity={0.90} />
+          </React.Fragment>
+        ))}
+      </Svg>
+
+      {/* Edge vignette */}
+      <LinearGradient
+        colors={["rgba(0,0,0,0.78)", "rgba(0,0,0,0)", "rgba(0,0,0,0)", "rgba(0,0,0,0.78)"]}
+        locations={[0, 0.12, 0.88, 1]}
+        style={StyleSheet.absoluteFillObject}
+      />
+    </View>
+  );
+}
 
 // ─── Web Audio singleton ───────────────────────────────────────────────────────
 let _ctx: any = null;
@@ -364,6 +478,9 @@ export default function SplashEntry() {
 
   return (
     <View style={styles.root} onTouchStart={unlockAudio}>
+
+      {/* ── Galaxy background — always visible ── */}
+      <GalaxyBG />
 
       {/* ── SVG Stream layer ── */}
       <Animated.View style={[StyleSheet.absoluteFillObject, streamsStyle]} pointerEvents="none">
