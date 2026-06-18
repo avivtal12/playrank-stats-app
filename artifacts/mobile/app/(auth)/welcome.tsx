@@ -15,7 +15,6 @@ import Svg, {
   Circle,
   Defs,
   Ellipse,
-  Line,
   Path,
   RadialGradient,
   Stop,
@@ -23,54 +22,13 @@ import Svg, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const { width: W, height: H } = Dimensions.get("window");
-
 const BLUE = "#2563EB";
 const GOLD = "#FFD166";
 const BG   = "#0D1117";
 
-// ─── Field geometry (same as splash, rendered statically at low opacity) ────
-const FL = 18, FR = W - 18;
-const FT = 60, FB = H * 0.73;
-const FW = FR - FL, FH = FB - FT;
-const FCX = W / 2, FCY = (FT + FB) / 2;
-
-// Soccer paths
-const SOC_OUTER = `M${FL} ${FT} L${FR} ${FT} L${FR} ${FB} L${FL} ${FB} Z`;
-const SOC_HALF  = `M${FL} ${FCY} L${FR} ${FCY}`;
-const SOC_CC_R  = FW * 0.13;
-const PA_W = FW * 0.56, PA_H = FH * 0.175;
-const PA_L = FCX - PA_W/2, PA_R = FCX + PA_W/2;
-const SOC_PEN_T = `M${PA_L} ${FT} L${PA_L} ${FT+PA_H} L${PA_R} ${FT+PA_H} L${PA_R} ${FT}`;
-const SOC_PEN_B = `M${PA_L} ${FB} L${PA_L} ${FB-PA_H} L${PA_R} ${FB-PA_H} L${PA_R} ${FB}`;
-const GA_W = FW * 0.27, GA_H = FH * 0.068;
-const GA_L = FCX - GA_W/2, GA_R = FCX + GA_W/2;
-const SOC_GOAL_T = `M${GA_L} ${FT} L${GA_L} ${FT+GA_H} L${GA_R} ${FT+GA_H} L${GA_R} ${FT}`;
-const SOC_GOAL_B = `M${GA_L} ${FB} L${GA_L} ${FB-GA_H} L${GA_R} ${FB-GA_H} L${GA_R} ${FB}`;
-const ARC_R = SOC_CC_R;
-const SOC_D_T = `M${FCX-ARC_R*.85} ${FT+PA_H} A${ARC_R} ${ARC_R} 0 0 1 ${FCX+ARC_R*.85} ${FT+PA_H}`;
-const SOC_D_B = `M${FCX-ARC_R*.85} ${FB-PA_H} A${ARC_R} ${ARC_R} 0 0 0 ${FCX+ARC_R*.85} ${FB-PA_H}`;
-const CR = 9;
-const SOC_CTL = `M${FL} ${FT+CR} A${CR} ${CR} 0 0 1 ${FL+CR} ${FT}`;
-const SOC_CTR = `M${FR-CR} ${FT} A${CR} ${CR} 0 0 1 ${FR} ${FT+CR}`;
-const SOC_CBL = `M${FL+CR} ${FB} A${CR} ${CR} 0 0 1 ${FL} ${FB-CR}`;
-const SOC_CBR = `M${FR} ${FB-CR} A${CR} ${CR} 0 0 1 ${FR-CR} ${FB}`;
-
-// Basketball paths
-const BM = 16;
-const BL = FL+BM, BR = FR-BM, BT = FT+BM, BB = FB-BM;
-const BW = BR-BL, BH = BB-BT;
-const BSK_OUTER = `M${BL} ${BT} L${BR} ${BT} L${BR} ${BB} L${BL} ${BB} Z`;
-const BSK_HALF  = `M${BL} ${FCY} L${BR} ${FCY}`;
-const BSK_CC_R  = FW * 0.098;
-const KEY_W = BW * 0.40, KEY_H = BH * 0.205;
-const KEY_L = FCX-KEY_W/2, KEY_R = FCX+KEY_W/2;
-const BSK_KEY_T = `M${KEY_L} ${BT} L${KEY_L} ${BT+KEY_H} L${KEY_R} ${BT+KEY_H} L${KEY_R} ${BT}`;
-const BSK_KEY_B = `M${KEY_L} ${BB} L${KEY_L} ${BB-KEY_H} L${KEY_R} ${BB-KEY_H} L${KEY_R} ${BB}`;
-const FT_R = KEY_W * 0.52;
-const FT_TOP_Y = BT + KEY_H, FT_BOT_Y = BB - KEY_H;
-const TPD = BH * 0.29;
-const TP_T = `M${BL} ${BT+TPD*.52} A${BW*.52} ${TPD} 0 0 1 ${BR} ${BT+TPD*.52}`;
-const TP_B = `M${BL} ${BB-TPD*.52} A${BW*.52} ${TPD} 0 0 0 ${BR} ${BB-TPD*.52}`;
+// Hard boundary — nothing crosses this into the center
+const LEFT_MAX  = W * 0.26;   // left strip stays 0 → 26%
+const RIGHT_MIN = W * 0.74;   // right strip stays 74% → 100%
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
@@ -78,130 +36,191 @@ export default function WelcomeScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
 
-      {/* ── BACKGROUND LAYER ── */}
+      {/* ══ BACKGROUND — must never overlap center content ══ */}
       <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
         <Svg width={W} height={H} style={StyleSheet.absoluteFillObject}>
           <Defs>
-            {/* Gold glow behind crown – radial gradient centered at logo top */}
-            <RadialGradient id="crownGlow" cx="50%" cy="28%" r="32%">
-              <Stop offset="0%"   stopColor={GOLD}  stopOpacity="0.55" />
-              <Stop offset="40%"  stopColor={GOLD}  stopOpacity="0.18" />
-              <Stop offset="100%" stopColor={GOLD}  stopOpacity="0" />
+            {/* Soft gold bloom for crown */}
+            <RadialGradient id="gGold" cx="50%" cy="23%" r="52%">
+              <Stop offset="0%"   stopColor="#FFCC00" stopOpacity="0.38" />
+              <Stop offset="30%"  stopColor="#FFB800" stopOpacity="0.16" />
+              <Stop offset="65%"  stopColor={GOLD}    stopOpacity="0.05" />
+              <Stop offset="100%" stopColor={GOLD}    stopOpacity="0" />
             </RadialGradient>
-            {/* Blue ambient glow under logo */}
-            <RadialGradient id="logoBlue" cx="50%" cy="40%" r="38%">
-              <Stop offset="0%"   stopColor={BLUE}  stopOpacity="0.30" />
-              <Stop offset="100%" stopColor={BLUE}  stopOpacity="0" />
+            {/* Soft blue ambient for R */}
+            <RadialGradient id="gBlue" cx="50%" cy="43%" r="46%">
+              <Stop offset="0%"   stopColor="#4F8EF7" stopOpacity="0.22" />
+              <Stop offset="50%"  stopColor={BLUE}    stopOpacity="0.06" />
+              <Stop offset="100%" stopColor={BLUE}    stopOpacity="0" />
             </RadialGradient>
           </Defs>
 
-          {/* Gold crown glow */}
-          <Ellipse cx={FCX} cy={H * 0.27} rx={W * 0.55} ry={H * 0.18}
-            fill="url(#crownGlow)" />
+          {/* Glow ellipses — large and diffuse, no hard edge */}
+          <Ellipse cx={W/2} cy={H*0.23} rx={W*0.80} ry={H*0.28} fill="url(#gGold)" />
+          <Ellipse cx={W/2} cy={H*0.43} rx={W*0.75} ry={H*0.26} fill="url(#gBlue)" />
 
-          {/* Blue body glow */}
-          <Ellipse cx={FCX} cy={H * 0.40} rx={W * 0.62} ry={H * 0.22}
-            fill="url(#logoBlue)" />
+          {/* ══ LEFT STRIP soccer lines — x stays ≤ LEFT_MAX ══ */}
+          {/* Outer left vertical */}
+          <Path d={`M10 ${H*0.04} L10 ${H*0.80}`}
+            stroke={BLUE} strokeWidth={1.3} fill="none" opacity={0.38} />
+          {/* Top horizontal */}
+          <Path d={`M10 ${H*0.04} L${LEFT_MAX} ${H*0.04}`}
+            stroke={BLUE} strokeWidth={1.3} fill="none" opacity={0.32} />
+          {/* Bottom horizontal */}
+          <Path d={`M10 ${H*0.80} L${LEFT_MAX} ${H*0.80}`}
+            stroke={BLUE} strokeWidth={1.3} fill="none" opacity={0.30} />
+          {/* Halfway line stub */}
+          <Path d={`M10 ${H*0.47} L${LEFT_MAX*0.88} ${H*0.47}`}
+            stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.24} />
+          {/* Top box inner horizontal */}
+          <Path d={`M10 ${H*0.14} L${LEFT_MAX*0.82} ${H*0.14}`}
+            stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.22} />
+          {/* Top box right vertical */}
+          <Path d={`M${LEFT_MAX*0.82} ${H*0.04} L${LEFT_MAX*0.82} ${H*0.22}`}
+            stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.20} />
+          {/* Top box bottom horizontal */}
+          <Path d={`M10 ${H*0.22} L${LEFT_MAX*0.82} ${H*0.22}`}
+            stroke={BLUE} strokeWidth={0.8} fill="none" opacity={0.18} />
+          {/* Small goal box */}
+          <Path d={`M10 ${H*0.18} L${LEFT_MAX*0.35} ${H*0.18}`}
+            stroke={BLUE} strokeWidth={0.8} fill="none" opacity={0.18} />
+          <Path d={`M${LEFT_MAX*0.35} ${H*0.04} L${LEFT_MAX*0.35} ${H*0.29}`}
+            stroke={BLUE} strokeWidth={0.8} fill="none" opacity={0.16} />
+          <Path d={`M10 ${H*0.29} L${LEFT_MAX*0.35} ${H*0.29}`}
+            stroke={BLUE} strokeWidth={0.8} fill="none" opacity={0.16} />
+          {/* Centre-circle stub — small arc, contained left */}
+          <Path d={`M${LEFT_MAX*0.55} ${H*0.41} A${LEFT_MAX*0.40} ${LEFT_MAX*0.40} 0 0 1 ${LEFT_MAX*0.55} ${H*0.54}`}
+            stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.20} />
+          {/* Bottom penalty box */}
+          <Path d={`M10 ${H*0.59} L${LEFT_MAX*0.82} ${H*0.59}`}
+            stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.20} />
+          <Path d={`M${LEFT_MAX*0.82} ${H*0.59} L${LEFT_MAX*0.82} ${H*0.73}`}
+            stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.18} />
+          <Path d={`M10 ${H*0.73} L${LEFT_MAX*0.82} ${H*0.73}`}
+            stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.18} />
 
-          {/* ── Ghosted soccer field lines – BLUE ── */}
-          <Path d={SOC_OUTER}  stroke={BLUE} strokeWidth={1.2} fill="none" opacity={0.22} />
-          <Path d={SOC_HALF}   stroke={BLUE} strokeWidth={1}   fill="none" opacity={0.18} />
-          <Circle cx={FCX} cy={FCY} r={SOC_CC_R} stroke={BLUE} strokeWidth={1.2} fill="none" opacity={0.22} />
-          <Path d={SOC_PEN_T}  stroke={BLUE} strokeWidth={1}   fill="none" opacity={0.16} />
-          <Path d={SOC_PEN_B}  stroke={BLUE} strokeWidth={1}   fill="none" opacity={0.16} />
-          <Path d={SOC_GOAL_T} stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.14} />
-          <Path d={SOC_GOAL_B} stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.14} />
-          <Path d={SOC_D_T}    stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.14} />
-          <Path d={SOC_D_B}    stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.14} />
-          <Path d={SOC_CTL}    stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.14} />
-          <Path d={SOC_CTR}    stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.14} />
-          <Path d={SOC_CBL}    stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.14} />
-          <Path d={SOC_CBR}    stroke={BLUE} strokeWidth={0.9} fill="none" opacity={0.14} />
-          <Circle cx={FCX} cy={FT + FH*0.1} r={2.5} fill={`${BLUE}44`} />
-          <Circle cx={FCX} cy={FB - FH*0.1} r={2.5} fill={`${BLUE}44`} />
-          <Circle cx={FCX} cy={FCY} r={3} fill={`${BLUE}55`} />
+          {/* ══ RIGHT STRIP basketball lines — x stays ≥ RIGHT_MIN ══ */}
+          {/* Outer right vertical */}
+          <Path d={`M${W-10} ${H*0.04} L${W-10} ${H*0.80}`}
+            stroke={GOLD} strokeWidth={1.3} fill="none" opacity={0.35} />
+          {/* Top horizontal */}
+          <Path d={`M${RIGHT_MIN} ${H*0.04} L${W-10} ${H*0.04}`}
+            stroke={GOLD} strokeWidth={1.3} fill="none" opacity={0.30} />
+          {/* Bottom horizontal */}
+          <Path d={`M${RIGHT_MIN} ${H*0.80} L${W-10} ${H*0.80}`}
+            stroke={GOLD} strokeWidth={1.3} fill="none" opacity={0.28} />
+          {/* Halfway line stub */}
+          <Path d={`M${RIGHT_MIN + (W-10-RIGHT_MIN)*0.12} ${H*0.47} L${W-10} ${H*0.47}`}
+            stroke={GOLD} strokeWidth={0.9} fill="none" opacity={0.24} />
+          {/* Top 3-pt stub — small arc contained to right strip */}
+          <Path d={`M${RIGHT_MIN} ${H*0.16} A${(W-10-RIGHT_MIN)*0.85} ${H*0.15} 0 0 1 ${RIGHT_MIN} ${H*0.42}`}
+            stroke={GOLD} strokeWidth={1.0} fill="none" opacity={0.24} />
+          {/* Top key */}
+          <Path d={`M${RIGHT_MIN + (W-10-RIGHT_MIN)*0.22} ${H*0.04} L${RIGHT_MIN + (W-10-RIGHT_MIN)*0.22} ${H*0.23}`}
+            stroke={GOLD} strokeWidth={0.9} fill="none" opacity={0.18} />
+          <Path d={`M${RIGHT_MIN + (W-10-RIGHT_MIN)*0.22} ${H*0.23} L${W-10} ${H*0.23}`}
+            stroke={GOLD} strokeWidth={0.9} fill="none" opacity={0.18} />
+          {/* Free throw arc — contained to strip */}
+          <Path d={`M${RIGHT_MIN + (W-10-RIGHT_MIN)*0.22} ${H*0.19} A${(W-10-RIGHT_MIN)*0.38} ${(W-10-RIGHT_MIN)*0.38} 0 0 1 ${W-10} ${H*0.19}`}
+            stroke={GOLD} strokeWidth={0.8} fill="none" opacity={0.16} />
+          {/* Right centre-circle stub */}
+          <Path d={`M${RIGHT_MIN + (W-10-RIGHT_MIN)*0.45} ${H*0.41} A${(W-10-RIGHT_MIN)*0.40} ${(W-10-RIGHT_MIN)*0.40} 0 0 0 ${RIGHT_MIN + (W-10-RIGHT_MIN)*0.45} ${H*0.54}`}
+            stroke={GOLD} strokeWidth={0.9} fill="none" opacity={0.20} />
+          {/* Bottom 3-pt stub */}
+          <Path d={`M${RIGHT_MIN} ${H*0.54} A${(W-10-RIGHT_MIN)*0.85} ${H*0.15} 0 0 0 ${RIGHT_MIN} ${H*0.76}`}
+            stroke={GOLD} strokeWidth={1.0} fill="none" opacity={0.22} />
+          {/* Bottom key */}
+          <Path d={`M${RIGHT_MIN + (W-10-RIGHT_MIN)*0.22} ${H*0.60} L${W-10} ${H*0.60}`}
+            stroke={GOLD} strokeWidth={0.9} fill="none" opacity={0.18} />
+          <Path d={`M${RIGHT_MIN + (W-10-RIGHT_MIN)*0.22} ${H*0.60} L${RIGHT_MIN + (W-10-RIGHT_MIN)*0.22} ${H*0.80}`}
+            stroke={GOLD} strokeWidth={0.9} fill="none" opacity={0.18} />
 
-          {/* ── Ghosted basketball court – GOLD ── */}
-          <Path d={BSK_OUTER}  stroke={GOLD} strokeWidth={1.2} fill="none" opacity={0.20} />
-          <Path d={BSK_HALF}   stroke={GOLD} strokeWidth={1}   fill="none" opacity={0.16} />
-          <Circle cx={FCX} cy={FCY} r={BSK_CC_R} stroke={GOLD} strokeWidth={1.2} fill="none" opacity={0.20} />
-          <Path d={BSK_KEY_T}  stroke={GOLD} strokeWidth={1}   fill="none" opacity={0.16} />
-          <Path d={BSK_KEY_B}  stroke={GOLD} strokeWidth={1}   fill="none" opacity={0.16} />
-          <Circle cx={FCX} cy={FT_TOP_Y} r={FT_R} stroke={GOLD} strokeWidth={1} fill="none" opacity={0.14} />
-          <Circle cx={FCX} cy={FT_BOT_Y} r={FT_R} stroke={GOLD} strokeWidth={1} fill="none" opacity={0.14} />
-          <Path d={TP_T}       stroke={GOLD} strokeWidth={1.2} fill="none" opacity={0.20} />
-          <Path d={TP_B}       stroke={GOLD} strokeWidth={1.2} fill="none" opacity={0.20} />
-          <Path d={`M${FCX-14} ${BT} L${FCX+14} ${BT}`} stroke={GOLD} strokeWidth={2} opacity={0.18} />
-          <Path d={`M${FCX-14} ${BB} L${FCX+14} ${BB}`} stroke={GOLD} strokeWidth={2} opacity={0.18} />
+          {/* ══ Light streaks from crown — slope outward, not inward ══ */}
+          <Path d={`M${W*0.40} ${H*0.17} Q${W*0.22} ${H*0.24} ${W*0.05} ${H*0.09}`}
+            stroke="#FFDD44" strokeWidth={1.6} fill="none" opacity={0.28} strokeLinecap="round" />
+          <Path d={`M${W*0.38} ${H*0.19} Q${W*0.15} ${H*0.34} ${W*0.04} ${H*0.44}`}
+            stroke={GOLD} strokeWidth={1.0} fill="none" opacity={0.18} strokeLinecap="round" />
+          <Path d={`M${W*0.60} ${H*0.17} Q${W*0.78} ${H*0.24} ${W*0.95} ${H*0.09}`}
+            stroke="#FFDD44" strokeWidth={1.6} fill="none" opacity={0.28} strokeLinecap="round" />
+          <Path d={`M${W*0.62} ${H*0.19} Q${W*0.85} ${H*0.34} ${W*0.96} ${H*0.44}`}
+            stroke={GOLD} strokeWidth={1.0} fill="none" opacity={0.18} strokeLinecap="round" />
 
-          {/* ── Light streaks (diagonal glows) ── */}
-          <Path d={`M${W*0.05} ${H*0.08} Q${W*0.35} ${H*0.22} ${FCX} ${H*0.34}`}
-            stroke={GOLD} strokeWidth={1.5} fill="none" opacity={0.22} strokeLinecap="round" />
-          <Path d={`M${W*0.95} ${H*0.12} Q${W*0.65} ${H*0.26} ${FCX} ${H*0.38}`}
-            stroke={BLUE} strokeWidth={1.5} fill="none" opacity={0.22} strokeLinecap="round" />
-          <Path d={`M${W*0.08} ${H*0.55} Q${W*0.28} ${H*0.65} ${W*0.15} ${H*0.82}`}
-            stroke={BLUE} strokeWidth={1} fill="none" opacity={0.15} strokeLinecap="round" />
-          <Path d={`M${W*0.92} ${H*0.60} Q${W*0.72} ${H*0.70} ${W*0.85} ${H*0.88}`}
-            stroke={GOLD} strokeWidth={1} fill="none" opacity={0.15} strokeLinecap="round" />
+          {/* ══ Soccer ball — top-left corner ══ */}
+          <Circle cx={W*0.09} cy={H*0.083} r={22} fill="#182840" opacity={0.92} />
+          <Circle cx={W*0.09} cy={H*0.083} r={22} stroke="#4B90F8" strokeWidth={1.2} fill="none" opacity={0.60} />
+          <Circle cx={W*0.09} cy={H*0.083} r={7}  fill="#234285" opacity={0.80} />
+          <Path d={`M${W*0.09} ${H*0.083-7} L${W*0.09-6} ${H*0.083+3.5} L${W*0.09+6} ${H*0.083+3.5} Z`}
+            fill="#3B82F6" opacity={0.65} />
 
-          {/* ── Soccer ball – top left ── */}
-          <SoccerBall cx={W * 0.11} cy={H * 0.115} r={22} />
+          {/* ══ Basketball — bottom-right corner ══ */}
+          <Circle cx={W*0.90} cy={H*0.755} r={27} fill="#7C2D12" opacity={0.85} />
+          <Circle cx={W*0.90} cy={H*0.755} r={27} stroke="#F97316" strokeWidth={1.3} fill="none" opacity={0.55} />
+          <Path d={`M${W*0.90-27} ${H*0.755} A27 27 0 0 1 ${W*0.90+27} ${H*0.755}`}
+            stroke="#92400E" strokeWidth={1.2} fill="none" opacity={0.65} />
+          <Path d={`M${W*0.90-27} ${H*0.755} A27 27 0 0 0 ${W*0.90+27} ${H*0.755}`}
+            stroke="#92400E" strokeWidth={1.2} fill="none" opacity={0.65} />
+          <Path d={`M${W*0.90} ${H*0.755-27} L${W*0.90} ${H*0.755+27}`}
+            stroke="#92400E" strokeWidth={1.2} opacity={0.65} />
 
-          {/* ── Basketball – bottom right ── */}
-          <Basketball cx={W * 0.88} cy={H * 0.72} r={26} />
+          {/* Small basketball top-right */}
+          <Circle cx={W*0.88} cy={H*0.165} r={13} fill="#7C2D12" opacity={0.50} />
+          <Circle cx={W*0.88} cy={H*0.165} r={13} stroke="#F97316" strokeWidth={1} fill="none" opacity={0.38} />
+          <Path d={`M${W*0.88-13} ${H*0.165} A13 13 0 0 1 ${W*0.88+13} ${H*0.165}`}
+            stroke="#92400E" strokeWidth={1} fill="none" opacity={0.42} />
+          <Path d={`M${W*0.88} ${H*0.165-13} L${W*0.88} ${H*0.165+13}`}
+            stroke="#92400E" strokeWidth={1} opacity={0.42} />
 
-          {/* ── Extra: small basketball top-right ── */}
-          <Basketball cx={W * 0.87} cy={H * 0.18} r={14} opacity={0.4} />
-          {/* ── Extra: small soccer ball bottom-left ── */}
-          <SoccerBall cx={W * 0.12} cy={H * 0.68} r={14} opacity={0.4} />
+          {/* Small soccer ball bottom-left */}
+          <Circle cx={W*0.09} cy={H*0.685} r={13} fill="#182840" opacity={0.50} />
+          <Circle cx={W*0.09} cy={H*0.685} r={13} stroke="#4B90F8" strokeWidth={1} fill="none" opacity={0.38} />
+          <Circle cx={W*0.09} cy={H*0.685} r={4}  fill="#234285" opacity={0.45} />
         </Svg>
       </View>
 
-      {/* ── LOGO SECTION ── */}
+      {/* ══ LOGO SECTION ══ */}
       <View style={styles.logoSection}>
-        {/* Crown glow ring (native shadow, visible on device) */}
-        <View style={styles.crownGlowNative} />
-
+        {/* Native gold crown shadow glow */}
+        <View style={styles.crownGlow} />
         <Image
           source={require("@/assets/images/playrank-logo-final.png")}
           style={styles.logo}
           resizeMode="contain"
         />
-        <Text style={styles.brandName}>
-          <Text style={{ color: "#F8FAFC" }}>PLAY</Text>
+        <Text style={styles.brand}>
+          <Text style={{ color: "#EEF2FF" }}>PLAY</Text>
           <Text style={{ color: GOLD }}>RANK</Text>
         </Text>
-        <View style={styles.sloganRow}>
-          <View style={[styles.sloganLine, { backgroundColor: GOLD }]} />
-          <Text style={styles.slogan}>EVERY MATCH COUNTS</Text>
-          <View style={[styles.sloganLine, { backgroundColor: GOLD }]} />
+        <View style={styles.tagRow}>
+          <View style={styles.tagDash} />
+          <Text style={styles.tagText}>EVERY MATCH COUNTS</Text>
+          <View style={styles.tagDash} />
         </View>
       </View>
 
-      {/* ── BUTTONS ── */}
-      <View style={styles.buttonsSection}>
+      {/* ══ BUTTONS ══ */}
+      <View style={styles.buttons}>
         <TouchableOpacity
-          style={styles.primaryBtn}
+          style={styles.btnPrimary}
           onPress={async () => {
             await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             router.push("/(auth)/login");
           }}
           activeOpacity={0.85}
         >
-          <Feather name="user" size={18} color="#fff" />
-          <Text style={styles.primaryBtnText}>SIGN IN</Text>
+          <Feather name="user" size={19} color="#fff" />
+          <Text style={styles.btnPrimaryText}>SIGN IN</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.secondaryBtn}
+          style={styles.btnSecondary}
           onPress={async () => {
             await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             router.push("/(auth)/register");
           }}
           activeOpacity={0.85}
         >
-          <Feather name="user-plus" size={18} color={BLUE} />
-          <Text style={styles.secondaryBtnText}>REGISTER</Text>
+          <Feather name="user-plus" size={19} color={BLUE} />
+          <Text style={styles.btnSecondaryText}>REGISTER</Text>
         </TouchableOpacity>
 
         <View style={styles.orRow}>
@@ -211,137 +230,105 @@ export default function WelcomeScreen() {
         </View>
 
         <TouchableOpacity
-          style={styles.emailBtn}
+          style={styles.btnEmail}
           onPress={async () => {
             await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
             router.push("/(auth)/login");
           }}
           activeOpacity={0.85}
         >
-          <Feather name="mail" size={18} color="#64748B" />
-          <Text style={styles.emailBtnText}>Continue with Email</Text>
+          <Feather name="mail" size={19} color="#64748B" />
+          <Text style={styles.btnEmailText}>Continue with Email</Text>
         </TouchableOpacity>
       </View>
 
-      {/* ── FOOTER ── */}
+      {/* ══ FOOTER ══ */}
       <View style={styles.footer}>
-        <Text style={styles.footerTagline}>ALL PLATFORMS. ONE RANK.</Text>
-        <View style={styles.platformRow}>
-          <PlatformIcon label="PS"    color="#0070D1" />
-          <PlatformIcon label="XBOX"  color="#107C10" />
-          <PlatformIcon label="NSW"   color="#E4000F" />
-          <PlatformIcon label="STEAM" color="#66C0F4" />
-          <PlatformIcon label="PC"    color="#94A3B8" />
+        <Text style={styles.footerText}>ALL PLATFORMS. ONE RANK.</Text>
+        <View style={styles.platforms}>
+          {[
+            { label: "PS",    color: "#0070D1" },
+            { label: "XBOX",  color: "#107C10" },
+            { label: "NSW",   color: "#E4000F" },
+            { label: "STEAM", color: "#66C0F4" },
+            { label: "PC",    color: "#94A3B8" },
+          ].map(({ label, color }) => (
+            <View key={label} style={[styles.badge, { borderColor: `${color}55` }]}>
+              <Text style={[styles.badgeText, { color }]}>{label}</Text>
+            </View>
+          ))}
         </View>
       </View>
     </View>
   );
 }
 
-// ─── SVG decorative balls ────────────────────────────────────────────────────
-function SoccerBall({ cx, cy, r, opacity = 0.65 }: { cx: number; cy: number; r: number; opacity?: number }) {
-  return (
-    <>
-      <Circle cx={cx} cy={cy} r={r} fill="#1E293B" opacity={opacity} />
-      <Circle cx={cx} cy={cy} r={r} stroke="#94A3B8" strokeWidth={1} fill="none" opacity={opacity * 0.7} />
-      {/* Pentagon patches approximated with lines */}
-      <Circle cx={cx} cy={cy} r={r * 0.32} fill="#475569" opacity={opacity * 0.8} />
-      <Line x1={cx} y1={cy - r*0.32} x2={cx - r*0.28} y2={cy + r*0.16} stroke="#475569" strokeWidth={1} opacity={opacity * 0.6} />
-      <Line x1={cx} y1={cy - r*0.32} x2={cx + r*0.28} y2={cy + r*0.16} stroke="#475569" strokeWidth={1} opacity={opacity * 0.6} />
-      <Line x1={cx - r*0.28} y1={cy + r*0.16} x2={cx + r*0.28} y2={cy + r*0.16} stroke="#475569" strokeWidth={1} opacity={opacity * 0.6} />
-    </>
-  );
-}
-
-function Basketball({ cx, cy, r, opacity = 0.65 }: { cx: number; cy: number; r: number; opacity?: number }) {
-  return (
-    <>
-      <Circle cx={cx} cy={cy} r={r} fill="#C2440C" opacity={opacity} />
-      <Circle cx={cx} cy={cy} r={r} stroke="#7C2D12" strokeWidth={1} fill="none" opacity={opacity * 0.8} />
-      {/* Court lines on ball */}
-      <Path d={`M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}`} stroke="#7C2D12" strokeWidth={1} fill="none" opacity={opacity * 0.7} />
-      <Path d={`M${cx-r} ${cy} A${r} ${r} 0 0 0 ${cx+r} ${cy}`} stroke="#7C2D12" strokeWidth={1} fill="none" opacity={opacity * 0.7} />
-      <Line x1={cx} y1={cy - r} x2={cx} y2={cy + r} stroke="#7C2D12" strokeWidth={1} opacity={opacity * 0.7} />
-      <Path d={`M${cx-r*0.5} ${cy-r} Q${cx-r*0.9} ${cy} ${cx-r*0.5} ${cy+r}`} stroke="#7C2D12" strokeWidth={1} fill="none" opacity={opacity * 0.6} />
-      <Path d={`M${cx+r*0.5} ${cy-r} Q${cx+r*0.9} ${cy} ${cx+r*0.5} ${cy+r}`} stroke="#7C2D12" strokeWidth={1} fill="none" opacity={opacity * 0.6} />
-    </>
-  );
-}
-
-// ─── Platform badge ──────────────────────────────────────────────────────────
-function PlatformIcon({ label, color }: { label: string; color: string }) {
-  return (
-    <View style={[styles.platformBadge, { borderColor: `${color}55` }]}>
-      <Text style={[styles.platformLabel, { color }]}>{label}</Text>
-    </View>
-  );
-}
-
-// ─── Styles ──────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: BG,
     justifyContent: "space-between",
-    paddingHorizontal: 26,
-    paddingBottom: 12,
+    paddingHorizontal: 24,
   },
 
-  // Logo
+  /* Logo */
   logoSection: {
-    alignItems: "center",
     flex: 1,
+    alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingTop: Platform.OS === "web" ? 50 : 10,
+    gap: 3,
+    paddingTop: Platform.OS === "web" ? 50 : 8,
+    zIndex: 1,
   },
-  crownGlowNative: {
+  crownGlow: {
     position: "absolute",
-    top: Platform.OS === "web" ? 40 : 0,
-    width: 200,
-    height: 120,
-    borderRadius: 100,
+    top: Platform.OS === "web" ? 30 : -5,
+    width: 160,
+    height: 80,
+    borderRadius: 80,
     backgroundColor: "transparent",
-    shadowColor: GOLD,
+    shadowColor: "#FFCC00",
     shadowOffset: { width: 0, height: -10 },
-    shadowRadius: 60,
-    shadowOpacity: 0.9,
+    shadowRadius: 55,
+    shadowOpacity: 1,
   },
   logo: {
-    width: W * 0.90,
-    height: W * 0.90,
-    maxWidth: 400,
-    maxHeight: 400,
+    width:  W * 0.84,
+    height: W * 0.84,
+    maxWidth:  375,
+    maxHeight: 375,
   },
-  brandName: {
+  brand: {
     fontFamily: "Exo2_800ExtraBold",
     fontSize: 44,
     letterSpacing: 5,
     marginTop: -18,
   },
-  sloganRow: {
+  tagRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginTop: 2,
+    marginTop: 5,
   },
-  sloganLine: {
-    height: 1,
+  tagDash: {
+    height: 1.5,
     width: 22,
+    backgroundColor: GOLD,
   },
-  slogan: {
+  tagText: {
     fontFamily: "Exo2_600SemiBold",
     fontSize: 11,
     color: GOLD,
     letterSpacing: 3,
   },
 
-  // Buttons
-  buttonsSection: {
+  /* Buttons */
+  buttons: {
     gap: 12,
     paddingBottom: 14,
+    zIndex: 1,
   },
-  primaryBtn: {
+  btnPrimary: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -350,17 +337,17 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: BLUE,
     shadowColor: BLUE,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 16,
-    shadowOpacity: 0.5,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 20,
+    shadowOpacity: 0.55,
   },
-  primaryBtnText: {
+  btnPrimaryText: {
     fontFamily: "Exo2_700Bold",
     color: "#fff",
     fontSize: 16,
     letterSpacing: 2,
   },
-  secondaryBtn: {
+  btnSecondary: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -371,7 +358,7 @@ const styles = StyleSheet.create({
     borderColor: BLUE,
     backgroundColor: "transparent",
   },
-  secondaryBtnText: {
+  btnSecondaryText: {
     fontFamily: "Exo2_700Bold",
     color: BLUE,
     fontSize: 16,
@@ -393,7 +380,7 @@ const styles = StyleSheet.create({
     color: "#475569",
     fontSize: 13,
   },
-  emailBtn: {
+  btnEmail: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -404,37 +391,38 @@ const styles = StyleSheet.create({
     borderColor: "#1E293B",
     backgroundColor: "#0F172A",
   },
-  emailBtnText: {
+  btnEmailText: {
     fontFamily: "Exo2_500Medium",
     color: "#CBD5E1",
     fontSize: 15,
   },
 
-  // Footer
+  /* Footer */
   footer: {
     alignItems: "center",
     gap: 10,
-    paddingBottom: 6,
+    paddingBottom: 10,
+    zIndex: 1,
   },
-  footerTagline: {
-    fontFamily: "Exo2_500Medium",
+  footerText: {
+    fontFamily: "Exo2_600SemiBold",
     color: GOLD,
     fontSize: 11,
     letterSpacing: 2.5,
   },
-  platformRow: {
+  platforms: {
     flexDirection: "row",
     gap: 8,
     alignItems: "center",
     justifyContent: "center",
   },
-  platformBadge: {
+  badge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     borderWidth: 1,
   },
-  platformLabel: {
+  badgeText: {
     fontFamily: "Exo2_700Bold",
     fontSize: 10,
     letterSpacing: 0.5,
