@@ -1,11 +1,13 @@
 import { useAuth, type Platform } from "@/context/AuthContext";
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
+  ActivityIndicator,
+  Animated,
   Image,
   Modal,
   Platform as RNPlatform,
@@ -24,83 +26,82 @@ const BORDER  = "#1E293B";
 const MUTED   = "#4B5563";
 const FG      = "#E2E8F0";
 const BLUE    = "#2563EB";
-const GOLD    = "#FFD166";
 
-// ─── Data lists ───────────────────────────────────────────────────────────────
+// ─── Data ─────────────────────────────────────────────────────────────────────
 const TEAMS = [
-  { label: "Real Madrid",        icon: "⚽", color: "#FBBF24" },
-  { label: "Barcelona",          icon: "⚽", color: "#1D4ED8" },
-  { label: "Manchester City",    icon: "⚽", color: "#60A5FA" },
-  { label: "Liverpool",          icon: "⚽", color: "#DC2626" },
-  { label: "Bayern Munich",      icon: "⚽", color: "#EF4444" },
-  { label: "PSG",                icon: "⚽", color: "#1E3A8A" },
-  { label: "Arsenal",            icon: "⚽", color: "#B91C1C" },
-  { label: "Juventus",           icon: "⚽", color: "#1F2937" },
-  { label: "Inter Milan",        icon: "⚽", color: "#1D4ED8" },
-  { label: "Chelsea",            icon: "⚽", color: "#1E40AF" },
-  { label: "Atletico Madrid",    icon: "⚽", color: "#991B1B" },
-  { label: "Tottenham",          icon: "⚽", color: "#F1F5F9" },
-  { label: "Maccabi Tel Aviv",   icon: "⚽", color: "#FBBF24" },
-  { label: "Hapoel Tel Aviv",    icon: "⚽", color: "#DC2626" },
-  { label: "Beitar Jerusalem",   icon: "⚽", color: "#FBBF24" },
-  { label: "Los Angeles Lakers", icon: "🏀", color: "#FBBF24" },
-  { label: "Golden State Warriors", icon: "🏀", color: "#D97706" },
-  { label: "Chicago Bulls",      icon: "🏀", color: "#DC2626" },
-  { label: "Miami Heat",         icon: "🏀", color: "#B91C1C" },
-  { label: "Boston Celtics",     icon: "🏀", color: "#15803D" },
+  { label: "Real Madrid",           colors: ["#FBBF24", "#F5F5F5"] as [string,string], icon: "⚽" },
+  { label: "Barcelona",             colors: ["#1D4ED8", "#DC2626"] as [string,string], icon: "⚽" },
+  { label: "Manchester City",       colors: ["#60A5FA", "#1D4ED8"] as [string,string], icon: "⚽" },
+  { label: "Liverpool",             colors: ["#DC2626", "#B91C1C"] as [string,string], icon: "⚽" },
+  { label: "Bayern Munich",         colors: ["#EF4444", "#DC2626"] as [string,string], icon: "⚽" },
+  { label: "PSG",                   colors: ["#1E3A8A", "#DC2626"] as [string,string], icon: "⚽" },
+  { label: "Arsenal",               colors: ["#B91C1C", "#EF4444"] as [string,string], icon: "⚽" },
+  { label: "Juventus",              colors: ["#F1F5F9", "#1F2937"] as [string,string], icon: "⚽" },
+  { label: "Inter Milan",           colors: ["#1D4ED8", "#1F2937"] as [string,string], icon: "⚽" },
+  { label: "Chelsea",               colors: ["#1E40AF", "#60A5FA"] as [string,string], icon: "⚽" },
+  { label: "Atletico Madrid",       colors: ["#991B1B", "#FBBF24"] as [string,string], icon: "⚽" },
+  { label: "Tottenham",             colors: ["#F1F5F9", "#1D4ED8"] as [string,string], icon: "⚽" },
+  { label: "Maccabi Tel Aviv",      colors: ["#FBBF24", "#15803D"] as [string,string], icon: "⚽" },
+  { label: "Hapoel Tel Aviv",       colors: ["#DC2626", "#1F2937"] as [string,string], icon: "⚽" },
+  { label: "Beitar Jerusalem",      colors: ["#FBBF24", "#F5F5F5"] as [string,string], icon: "⚽" },
+  { label: "Los Angeles Lakers",    colors: ["#FBBF24", "#7C3AED"] as [string,string], icon: "🏀" },
+  { label: "Golden State Warriors", colors: ["#D97706", "#1D4ED8"] as [string,string], icon: "🏀" },
+  { label: "Chicago Bulls",         colors: ["#DC2626", "#1F2937"] as [string,string], icon: "🏀" },
+  { label: "Miami Heat",            colors: ["#B91C1C", "#D97706"] as [string,string], icon: "🏀" },
+  { label: "Boston Celtics",        colors: ["#15803D", "#F1F5F9"] as [string,string], icon: "🏀" },
 ];
 
 const GAMES = [
-  { label: "EA FC 25",            icon: "🎮", color: "#16A34A" },
-  { label: "EA FC 24",            icon: "🎮", color: "#16A34A" },
-  { label: "Rocket League",       icon: "🎮", color: "#2563EB" },
-  { label: "Call of Duty",        icon: "🎮", color: "#374151" },
-  { label: "Valorant",            icon: "🎮", color: "#DC2626" },
-  { label: "Fortnite",            icon: "🎮", color: "#7C3AED" },
-  { label: "Apex Legends",        icon: "🎮", color: "#EF4444" },
-  { label: "NBA 2K25",            icon: "🎮", color: "#FBBF24" },
-  { label: "Street Fighter 6",    icon: "🎮", color: "#DC2626" },
-  { label: "Counter-Strike 2",    icon: "🎮", color: "#F59E0B" },
-  { label: "League of Legends",   icon: "🎮", color: "#D97706" },
-  { label: "Overwatch 2",         icon: "🎮", color: "#F97316" },
-  { label: "Tekken 8",            icon: "🎮", color: "#7C3AED" },
+  { label: "EA FC 25",          icon: "🎮", color: "#16A34A" },
+  { label: "EA FC 24",          icon: "🎮", color: "#16A34A" },
+  { label: "Rocket League",     icon: "🎮", color: "#2563EB" },
+  { label: "Call of Duty",      icon: "🎮", color: "#374151" },
+  { label: "Valorant",          icon: "🎮", color: "#DC2626" },
+  { label: "Fortnite",          icon: "🎮", color: "#7C3AED" },
+  { label: "Apex Legends",      icon: "🎮", color: "#EF4444" },
+  { label: "NBA 2K25",          icon: "🎮", color: "#FBBF24" },
+  { label: "Street Fighter 6",  icon: "🎮", color: "#DC2626" },
+  { label: "Counter-Strike 2",  icon: "🎮", color: "#F59E0B" },
+  { label: "League of Legends", icon: "🎮", color: "#D97706" },
+  { label: "Overwatch 2",       icon: "🎮", color: "#F97316" },
+  { label: "Tekken 8",          icon: "🎮", color: "#7C3AED" },
 ];
 
 const COUNTRIES = [
-  { label: "Israel",        flag: "🇮🇱" },
-  { label: "USA",           flag: "🇺🇸" },
-  { label: "UK",            flag: "🇬🇧" },
-  { label: "Spain",         flag: "🇪🇸" },
-  { label: "Germany",       flag: "🇩🇪" },
-  { label: "France",        flag: "🇫🇷" },
-  { label: "Brazil",        flag: "🇧🇷" },
-  { label: "Argentina",     flag: "🇦🇷" },
-  { label: "Italy",         flag: "🇮🇹" },
-  { label: "Portugal",      flag: "🇵🇹" },
-  { label: "Netherlands",   flag: "🇳🇱" },
-  { label: "Mexico",        flag: "🇲🇽" },
-  { label: "Japan",         flag: "🇯🇵" },
-  { label: "South Korea",   flag: "🇰🇷" },
-  { label: "Australia",     flag: "🇦🇺" },
-  { label: "Canada",        flag: "🇨🇦" },
-  { label: "Turkey",        flag: "🇹🇷" },
-  { label: "Saudi Arabia",  flag: "🇸🇦" },
-  { label: "UAE",           flag: "🇦🇪" },
-  { label: "Egypt",         flag: "🇪🇬" },
+  { label: "Israel",       flag: "🇮🇱" },
+  { label: "USA",          flag: "🇺🇸" },
+  { label: "UK",           flag: "🇬🇧" },
+  { label: "Spain",        flag: "🇪🇸" },
+  { label: "Germany",      flag: "🇩🇪" },
+  { label: "France",       flag: "🇫🇷" },
+  { label: "Brazil",       flag: "🇧🇷" },
+  { label: "Argentina",    flag: "🇦🇷" },
+  { label: "Italy",        flag: "🇮🇹" },
+  { label: "Portugal",     flag: "🇵🇹" },
+  { label: "Netherlands",  flag: "🇳🇱" },
+  { label: "Mexico",       flag: "🇲🇽" },
+  { label: "Japan",        flag: "🇯🇵" },
+  { label: "South Korea",  flag: "🇰🇷" },
+  { label: "Australia",    flag: "🇦🇺" },
+  { label: "Canada",       flag: "🇨🇦" },
+  { label: "Turkey",       flag: "🇹🇷" },
+  { label: "Saudi Arabia", flag: "🇸🇦" },
+  { label: "UAE",          flag: "🇦🇪" },
+  { label: "Egypt",        flag: "🇪🇬" },
 ];
 
 const PLATFORMS = [
-  { label: "PlayStation 5",    icon: "🎮", color: "#2563EB" },
-  { label: "Xbox Series X/S",  icon: "🎮", color: "#16A34A" },
-  { label: "PC (Steam)",       icon: "💻", color: "#60A5FA" },
-  { label: "Nintendo Switch",  icon: "🎮", color: "#DC2626" },
-  { label: "PlayStation 4",    icon: "🎮", color: "#3B82F6" },
-  { label: "Xbox One",         icon: "🎮", color: "#15803D" },
-  { label: "Mobile",           icon: "📱", color: "#9333EA" },
+  { label: "PlayStation 5",   icon: "sony-playstation",  color: "#2563EB" },
+  { label: "Xbox Series X/S", icon: "microsoft-xbox",    color: "#16A34A" },
+  { label: "PC (Steam)",      icon: "steam",             color: "#60A5FA" },
+  { label: "Nintendo Switch", icon: "nintendo-switch",   color: "#DC2626" },
+  { label: "PlayStation 4",   icon: "sony-playstation",  color: "#3B82F6" },
+  { label: "Xbox One",        icon: "microsoft-xbox",    color: "#15803D" },
+  { label: "Mobile",          icon: "cellphone",         color: "#9333EA" },
 ];
 
 // ─── Picker modal ─────────────────────────────────────────────────────────────
-type PickerItem = { label: string; icon?: string; flag?: string; color?: string };
+type PickerItem = { label: string; icon?: string; flag?: string; color?: string; colors?: [string,string] };
 type PickerType = "team" | "game" | "country" | "platform" | null;
 
 function PickerModal({
@@ -115,11 +116,11 @@ function PickerModal({
 }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={onClose} />
-      <View style={styles.sheet}>
-        <View style={styles.sheetHandle} />
-        <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>{title}</Text>
+      <TouchableOpacity style={pStyles.overlay} activeOpacity={1} onPress={onClose} />
+      <View style={pStyles.sheet}>
+        <View style={pStyles.sheetHandle} />
+        <View style={pStyles.sheetHeader}>
+          <Text style={pStyles.sheetTitle}>{title}</Text>
           <TouchableOpacity onPress={onClose}>
             <Feather name="x" size={20} color={MUTED} />
           </TouchableOpacity>
@@ -127,25 +128,30 @@ function PickerModal({
         <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
           {items.map((item) => {
             const isSelected = item.label === selected;
+            const dotColor = item.colors ? item.colors[0] : item.color ?? MUTED;
             return (
               <TouchableOpacity
                 key={item.label}
-                style={[styles.sheetItem, isSelected && styles.sheetItemActive]}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  onSelect(item.label);
-                  onClose();
-                }}
+                style={[pStyles.sheetItem, isSelected && pStyles.sheetItemActive]}
+                onPress={() => { Haptics.selectionAsync(); onSelect(item.label); onClose(); }}
               >
-                <View style={styles.sheetItemLeft}>
+                <View style={pStyles.sheetItemLeft}>
                   {item.flag ? (
-                    <Text style={styles.flagEmoji}>{item.flag}</Text>
-                  ) : item.color ? (
-                    <View style={[styles.itemDot, { backgroundColor: item.color }]}>
-                      <Text style={styles.itemDotText}>{item.icon ?? "●"}</Text>
+                    <Text style={pStyles.flagEmoji}>{item.flag}</Text>
+                  ) : item.icon && PLATFORMS.find(p => p.label === item.label) ? (
+                    <View style={[pStyles.iconBadge, { backgroundColor: dotColor + "22" }]}>
+                      <MaterialCommunityIcons
+                        name={PLATFORMS.find(p => p.label === item.label)!.icon as any}
+                        size={18}
+                        color={dotColor}
+                      />
                     </View>
-                  ) : null}
-                  <Text style={[styles.sheetItemLabel, isSelected && { color: BLUE }]}>
+                  ) : (
+                    <View style={[pStyles.itemDot, { backgroundColor: dotColor + "33" }]}>
+                      <Text style={pStyles.itemDotText}>{item.icon ?? "●"}</Text>
+                    </View>
+                  )}
+                  <Text style={[pStyles.sheetItemLabel, isSelected && { color: BLUE }]}>
                     {item.label}
                   </Text>
                 </View>
@@ -195,32 +201,69 @@ export default function ProfileSetupScreen() {
   const [favoriteTeam, setFavoriteTeam]   = useState(user?.favoriteTeam ?? "");
   const [favoriteGame, setFavoriteGame]   = useState(user?.favoriteGame ?? "");
   const [country, setCountry]             = useState(user?.country ?? "");
-  const [platform, setPlatform]           = useState(user?.platform ?? "PS5");
+  const [platform, setPlatform]           = useState<string>(user?.platform ?? "PlayStation 5");
   const [picker, setPicker]               = useState<PickerType>(null);
   const [saving, setSaving]               = useState(false);
+  const [photoSourceModal, setPhotoSourceModal] = useState(false);
+  const [loadingPhoto, setLoadingPhoto]   = useState(false);
 
-  const pickerConfig: Record<NonNullable<PickerType>, { title: string; items: PickerItem[]; value: string; set: (v: string) => void }> = {
-    team:     { title: "Favorite Team",     items: TEAMS,      value: favoriteTeam, set: setFavoriteTeam },
-    game:     { title: "Favorite Game",     items: GAMES,      value: favoriteGame, set: setFavoriteGame },
-    country:  { title: "Country",           items: COUNTRIES,  value: country,      set: setCountry },
-    platform: { title: "Platform",          items: PLATFORMS,  value: platform,     set: (v) => setPlatform(v as Platform) },
+  const ringAnim = useRef(new Animated.Value(0)).current;
+
+  const teamObj     = TEAMS.find((t) => t.label === favoriteTeam);
+  const gameObj     = GAMES.find((g) => g.label === favoriteGame);
+  const countryObj  = COUNTRIES.find((c) => c.label === country);
+  const platformObj = PLATFORMS.find((p) => p.label === platform);
+
+  const ringColors: [string, string] = teamObj
+    ? teamObj.colors
+    : [BLUE, "#7C3AED"];
+
+  // ── Photo pickers ────────────────────────────────────────────────────────────
+  const handleAvatarTap = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setPhotoSourceModal(true);
   };
 
-  const pickAvatar = async () => {
+  const pickFromLibrary = async () => {
+    setPhotoSourceModal(false);
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return;
+    if (!perm.granted) {
+      return;
+    }
+    setLoadingPhoto(true);
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: "images",
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.7,
+      quality: 0.85,
     });
+    setLoadingPhoto(false);
     if (!result.canceled && result.assets.length > 0) {
       setAvatar(result.assets[0].uri);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
   };
 
+  const pickFromCamera = async () => {
+    setPhotoSourceModal(false);
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      return;
+    }
+    setLoadingPhoto(true);
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    setLoadingPhoto(false);
+    if (!result.canceled && result.assets.length > 0) {
+      setAvatar(result.assets[0].uri);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  };
+
+  // ── Save ─────────────────────────────────────────────────────────────────────
   const handleContinue = async () => {
     if (!nickname.trim()) return;
     setSaving(true);
@@ -239,11 +282,6 @@ export default function ProfileSetupScreen() {
     router.replace("/(tabs)/");
   };
 
-  const teamObj    = TEAMS.find((t) => t.label === favoriteTeam);
-  const gameObj    = GAMES.find((g) => g.label === favoriteGame);
-  const countryObj = COUNTRIES.find((c) => c.label === country);
-  const platformObj = PLATFORMS.find((p) => p.label === platform);
-
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <ScrollView
@@ -260,65 +298,104 @@ export default function ProfileSetupScreen() {
           <View style={{ width: 40 }} />
         </View>
 
-        {/* Avatar */}
+        {/* ── Avatar ──────────────────────────────────────────────────────────── */}
         <View style={styles.avatarSection}>
-          <TouchableOpacity onPress={pickAvatar} style={styles.avatarWrap} activeOpacity={0.8}>
+          <TouchableOpacity onPress={handleAvatarTap} activeOpacity={0.85} style={styles.avatarWrap}>
+            {/* Outer glow ring */}
             <LinearGradient
-              colors={[BLUE, "#7C3AED"]}
+              colors={[ringColors[0] + "88", ringColors[1] + "44"]}
+              style={styles.avatarGlow}
+              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            />
+            {/* Solid gradient ring */}
+            <LinearGradient
+              colors={ringColors}
               style={styles.avatarRing}
               start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             >
               <View style={styles.avatarInner}>
-                {avatar ? (
-                  <Image source={{ uri: avatar }} style={styles.avatarImage} />
+                {loadingPhoto ? (
+                  <View style={styles.avatarPlaceholder}>
+                    <ActivityIndicator color={ringColors[0]} size="large" />
+                  </View>
+                ) : avatar ? (
+                  <>
+                    <Image source={{ uri: avatar }} style={styles.avatarImage} />
+                    {/* Team color overlay at bottom */}
+                    {teamObj && (
+                      <LinearGradient
+                        colors={["transparent", ringColors[0] + "66"]}
+                        style={styles.avatarOverlay}
+                        start={{ x: 0, y: 0.4 }}
+                        end={{ x: 0, y: 1 }}
+                      />
+                    )}
+                  </>
                 ) : (
                   <View style={styles.avatarPlaceholder}>
-                    <Feather name="user" size={38} color={MUTED} />
+                    <Feather name="user" size={44} color={MUTED} />
+                    {teamObj && (
+                      <Text style={[styles.avatarHint, { color: ringColors[0] }]}>
+                        {teamObj.icon}
+                      </Text>
+                    )}
                   </View>
                 )}
               </View>
             </LinearGradient>
-            <View style={styles.cameraBtn}>
+
+            {/* Camera badge */}
+            <LinearGradient
+              colors={ringColors}
+              style={styles.cameraBtn}
+              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            >
               <Feather name="camera" size={14} color="#fff" />
-            </View>
+            </LinearGradient>
           </TouchableOpacity>
+
+          {/* Team badge below avatar */}
+          {teamObj && (
+            <View style={[styles.teamBadge, { borderColor: ringColors[0] + "55", backgroundColor: ringColors[0] + "18" }]}>
+              <Text style={styles.teamBadgeIcon}>{teamObj.icon}</Text>
+              <Text style={[styles.teamBadgeText, { color: ringColors[0] }]}>{teamObj.label}</Text>
+            </View>
+          )}
+
+          {!avatar && !loadingPhoto && (
+            <Text style={styles.tapHint}>
+              Tap to {teamObj ? "add photo — we'll style it with your team colors" : "add your photo"}
+            </Text>
+          )}
         </View>
 
-        {/* Form rows */}
+        {/* ── Form rows ──────────────────────────────────────────────────────── */}
         <View style={styles.form}>
-
-          {/* Nickname */}
           <ProfileRow
             label="Nickname"
             value={nickname}
             onPress={() => { setTempNickname(nickname); setNicknameModal(true); }}
           />
-
-          {/* Favorite Team */}
           <ProfileRow
             label="Favorite Team"
             value={favoriteTeam}
             onPress={() => setPicker("team")}
             prefix={teamObj ? (
-              <View style={[styles.rowIcon, { backgroundColor: teamObj.color + "22" }]}>
-                <Text style={{ fontSize: 13 }}>{teamObj.icon}</Text>
+              <View style={[styles.rowIcon, { backgroundColor: teamObj.colors[0] + "22" }]}>
+                <Text style={{ fontSize: 14 }}>{teamObj.icon}</Text>
               </View>
             ) : undefined}
           />
-
-          {/* Favorite Game */}
           <ProfileRow
             label="Favorite Game"
             value={favoriteGame}
             onPress={() => setPicker("game")}
             prefix={gameObj ? (
               <View style={[styles.rowIcon, { backgroundColor: gameObj.color + "22" }]}>
-                <Text style={{ fontSize: 13 }}>{gameObj.icon}</Text>
+                <Text style={{ fontSize: 14 }}>{gameObj.icon}</Text>
               </View>
             ) : undefined}
           />
-
-          {/* Country */}
           <ProfileRow
             label="Country"
             value={country}
@@ -327,37 +404,45 @@ export default function ProfileSetupScreen() {
               <Text style={styles.flagInRow}>{countryObj.flag}</Text>
             ) : undefined}
           />
-
-          {/* Platform */}
           <ProfileRow
             label="Platform"
             value={platform || ""}
             onPress={() => setPicker("platform")}
             prefix={platformObj ? (
               <View style={[styles.rowIcon, { backgroundColor: platformObj.color + "22" }]}>
-                <Text style={{ fontSize: 13 }}>{platformObj.icon}</Text>
+                <MaterialCommunityIcons name={platformObj.icon as any} size={16} color={platformObj.color} />
               </View>
             ) : undefined}
           />
         </View>
       </ScrollView>
 
-      {/* Continue button — fixed at bottom */}
+      {/* ── Continue button ─────────────────────────────────────────────────── */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         <TouchableOpacity
-          style={[styles.continueBtn, (!nickname.trim()) && styles.continueBtnDisabled]}
+          style={[styles.continueBtn, !nickname.trim() && styles.continueBtnDisabled]}
           onPress={handleContinue}
           disabled={saving || !nickname.trim()}
           activeOpacity={0.85}
         >
-          <Text style={styles.continueBtnText}>{saving ? "Saving…" : "Continue"}</Text>
+          {saving ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Text style={styles.continueBtnText}>Continue</Text>
+          )}
         </TouchableOpacity>
       </View>
 
-      {/* Picker modals */}
+      {/* ── Picker modals ───────────────────────────────────────────────────── */}
       {(["team", "game", "country", "platform"] as PickerType[]).map((type) => {
         if (!type) return null;
-        const cfg = pickerConfig[type];
+        const cfgMap = {
+          team:     { title: "Favorite Team",  items: TEAMS     as PickerItem[], value: favoriteTeam, set: (v: string) => { setFavoriteTeam(v); } },
+          game:     { title: "Favorite Game",  items: GAMES     as PickerItem[], value: favoriteGame, set: setFavoriteGame },
+          country:  { title: "Country",        items: COUNTRIES as PickerItem[], value: country,      set: setCountry },
+          platform: { title: "Platform",       items: PLATFORMS as PickerItem[], value: platform,     set: (v: string) => setPlatform(v) },
+        };
+        const cfg = cfgMap[type];
         return (
           <PickerModal
             key={type}
@@ -371,7 +456,7 @@ export default function ProfileSetupScreen() {
         );
       })}
 
-      {/* Nickname edit modal */}
+      {/* ── Nickname modal ───────────────────────────────────────────────────── */}
       <Modal visible={nicknameModal} transparent animationType="fade" onRequestClose={() => setNicknameModal(false)}>
         <View style={styles.nicknameOverlay}>
           <View style={styles.nicknameCard}>
@@ -388,18 +473,12 @@ export default function ProfileSetupScreen() {
               selectionColor={BLUE}
             />
             <View style={styles.nicknameActions}>
-              <TouchableOpacity
-                style={styles.nicknameCancelBtn}
-                onPress={() => setNicknameModal(false)}
-              >
+              <TouchableOpacity style={styles.nicknameCancelBtn} onPress={() => setNicknameModal(false)}>
                 <Text style={styles.nicknameCancelText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.nicknameSaveBtn}
-                onPress={() => {
-                  if (tempNickname.trim()) setNickname(tempNickname.trim());
-                  setNicknameModal(false);
-                }}
+                onPress={() => { if (tempNickname.trim()) setNickname(tempNickname.trim()); setNicknameModal(false); }}
               >
                 <Text style={styles.nicknameSaveText}>Save</Text>
               </TouchableOpacity>
@@ -407,248 +486,238 @@ export default function ProfileSetupScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* ── Photo source modal ──────────────────────────────────────────────── */}
+      <Modal visible={photoSourceModal} transparent animationType="slide" onRequestClose={() => setPhotoSourceModal(false)}>
+        <TouchableOpacity style={pStyles.overlay} activeOpacity={1} onPress={() => setPhotoSourceModal(false)} />
+        <View style={styles.sourceSheet}>
+          <View style={pStyles.sheetHandle} />
+          <Text style={styles.sourceTitle}>Add Profile Photo</Text>
+          {teamObj && (
+            <View style={[styles.sourceTeamNote, { backgroundColor: ringColors[0] + "18", borderColor: ringColors[0] + "44" }]}>
+              <Text style={styles.sourceTeamNoteText}>{teamObj.icon}</Text>
+              <Text style={[styles.sourceTeamNoteLabel, { color: ringColors[0] }]}>
+                Your photo will be styled with {teamObj.label} colors
+              </Text>
+            </View>
+          )}
+
+          <TouchableOpacity style={styles.sourceOption} onPress={pickFromCamera} activeOpacity={0.75}>
+            <View style={[styles.sourceOptionIcon, { backgroundColor: BLUE + "22" }]}>
+              <Feather name="camera" size={22} color={BLUE} />
+            </View>
+            <View style={styles.sourceOptionText}>
+              <Text style={styles.sourceOptionTitle}>Take Photo</Text>
+              <Text style={styles.sourceOptionSub}>Use your camera to take a new photo</Text>
+            </View>
+            <Feather name="chevron-right" size={18} color={MUTED} />
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.sourceOption} onPress={pickFromLibrary} activeOpacity={0.75}>
+            <View style={[styles.sourceOptionIcon, { backgroundColor: "#7C3AED22" }]}>
+              <Feather name="image" size={22} color="#7C3AED" />
+            </View>
+            <View style={styles.sourceOptionText}>
+              <Text style={styles.sourceOptionTitle}>Choose from Library</Text>
+              <Text style={styles.sourceOptionSub}>Select a photo from your gallery</Text>
+            </View>
+            <Feather name="chevron-right" size={18} color={MUTED} />
+          </TouchableOpacity>
+
+          {avatar && (
+            <TouchableOpacity
+              style={[styles.sourceOption, { borderBottomWidth: 0 }]}
+              onPress={() => { setAvatar(null); setPhotoSourceModal(false); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+              activeOpacity={0.75}
+            >
+              <View style={[styles.sourceOptionIcon, { backgroundColor: "#DC262622" }]}>
+                <Feather name="trash-2" size={22} color="#DC2626" />
+              </View>
+              <View style={styles.sourceOptionText}>
+                <Text style={[styles.sourceOptionTitle, { color: "#DC2626" }]}>Remove Photo</Text>
+              </View>
+            </TouchableOpacity>
+          )}
+          <View style={{ height: RNPlatform.OS === "ios" ? 28 : 16 }} />
+        </View>
+      </Modal>
     </View>
   );
 }
 
+// ─── Picker sub-styles ────────────────────────────────────────────────────────
+const pStyles = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)" },
+  sheet: {
+    position: "absolute",
+    bottom: 0, left: 0, right: 0,
+    backgroundColor: "#111827",
+    borderTopLeftRadius: 22, borderTopRightRadius: 22,
+    maxHeight: "72%",
+    paddingTop: 10,
+    borderTopWidth: 1, borderColor: BORDER,
+  },
+  sheetHandle: {
+    width: 38, height: 4, borderRadius: 2,
+    backgroundColor: BORDER, alignSelf: "center", marginBottom: 12,
+  },
+  sheetHeader: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 20, paddingBottom: 12,
+    borderBottomWidth: 1, borderBottomColor: BORDER,
+  },
+  sheetTitle: { fontFamily: "Exo2_700Bold", fontSize: 16, color: FG },
+  sheetItem: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 20, paddingVertical: 14,
+    borderBottomWidth: 1, borderBottomColor: `${BORDER}60`,
+  },
+  sheetItemActive: { backgroundColor: `${BLUE}14` },
+  sheetItemLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+  sheetItemLabel: { fontFamily: "Exo2_500Medium", fontSize: 15, color: FG },
+  flagEmoji: { fontSize: 22 },
+  iconBadge: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  itemDot: { width: 34, height: 34, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  itemDotText: { fontSize: 16 },
+});
+
+// ─── Main styles ──────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: BG },
   scroll: { flexGrow: 1 },
 
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8,
   },
-  backBtn: {
-    width: 40, height: 40,
-    alignItems: "center", justifyContent: "center",
-  },
-  title: {
-    fontFamily: "Exo2_700Bold",
-    fontSize: 18,
-    color: FG,
-    letterSpacing: 0.5,
-  },
+  backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  title: { fontFamily: "Exo2_700Bold", fontSize: 18, color: FG, letterSpacing: 0.5 },
 
   // Avatar
-  avatarSection: { alignItems: "center", paddingVertical: 28 },
-  avatarWrap: { position: "relative" },
+  avatarSection: { alignItems: "center", paddingTop: 24, paddingBottom: 20 },
+  avatarWrap: { position: "relative", alignItems: "center", justifyContent: "center" },
+  avatarGlow: {
+    position: "absolute",
+    width: 140, height: 140, borderRadius: 70,
+    opacity: 0.35,
+  },
   avatarRing: {
-    width: 100, height: 100,
-    borderRadius: 50,
-    padding: 3,
+    width: 120, height: 120, borderRadius: 60, padding: 4,
   },
   avatarInner: {
-    flex: 1,
-    borderRadius: 50,
-    overflow: "hidden",
+    flex: 1, borderRadius: 56, overflow: "hidden",
     backgroundColor: CARD,
   },
   avatarImage: { width: "100%", height: "100%" },
-  avatarPlaceholder: {
-    flex: 1,
-    alignItems: "center", justifyContent: "center",
-    backgroundColor: "#1C2433",
+  avatarOverlay: {
+    position: "absolute", bottom: 0, left: 0, right: 0, height: 40,
   },
+  avatarPlaceholder: {
+    flex: 1, alignItems: "center", justifyContent: "center",
+    backgroundColor: "#1C2433", gap: 4,
+  },
+  avatarHint: { fontSize: 22, marginTop: 2 },
   cameraBtn: {
-    position: "absolute", bottom: 2, right: 2,
-    width: 28, height: 28, borderRadius: 14,
-    backgroundColor: BLUE,
+    position: "absolute", bottom: 4, right: 4,
+    width: 32, height: 32, borderRadius: 16,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 2, borderColor: BG,
+    borderWidth: 2.5, borderColor: BG,
+  },
+  teamBadge: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    marginTop: 12, paddingHorizontal: 14, paddingVertical: 6,
+    borderRadius: 20, borderWidth: 1,
+  },
+  teamBadgeIcon: { fontSize: 14 },
+  teamBadgeText: { fontFamily: "Exo2_600SemiBold", fontSize: 13 },
+  tapHint: {
+    marginTop: 10, fontFamily: "Exo2_400Regular",
+    fontSize: 12, color: MUTED, textAlign: "center",
+    paddingHorizontal: 40,
   },
 
   // Form
   form: {
-    marginHorizontal: 20,
-    borderRadius: 14,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: BORDER,
+    marginHorizontal: 20, borderRadius: 14, overflow: "hidden",
+    borderWidth: 1, borderColor: BORDER,
   },
   row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: CARD,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
-    minHeight: 52,
-    gap: 12,
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    backgroundColor: CARD, paddingHorizontal: 16, paddingVertical: 14,
+    borderBottomWidth: 1, borderBottomColor: BORDER, minHeight: 54, gap: 12,
   },
-  rowLabel: {
-    fontFamily: "Exo2_500Medium",
-    fontSize: 14,
-    color: FG,
-    minWidth: 110,
-  },
-  rowRight: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: 8,
-  },
-  rowValue: {
-    fontFamily: "Exo2_500Medium",
-    fontSize: 14,
-    color: FG,
-    flexShrink: 1,
-  },
+  rowLabel: { fontFamily: "Exo2_500Medium", fontSize: 14, color: FG, minWidth: 110 },
+  rowRight: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 },
+  rowValue: { fontFamily: "Exo2_500Medium", fontSize: 14, color: FG, flexShrink: 1 },
   rowPlaceholder: { color: MUTED },
-  rowIcon: {
-    width: 26, height: 26, borderRadius: 6,
-    alignItems: "center", justifyContent: "center",
-  },
+  rowIcon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   flagInRow: { fontSize: 20 },
 
-  // Continue button
+  // Footer
   footer: {
-    position: "absolute",
-    bottom: 0, left: 0, right: 0,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    backgroundColor: BG,
-    borderTopWidth: 1,
-    borderTopColor: BORDER,
+    position: "absolute", bottom: 0, left: 0, right: 0,
+    paddingHorizontal: 20, paddingTop: 12,
+    backgroundColor: BG, borderTopWidth: 1, borderTopColor: BORDER,
   },
   continueBtn: {
-    height: 52,
-    borderRadius: 14,
-    backgroundColor: BLUE,
+    height: 54, borderRadius: 14, backgroundColor: BLUE,
     alignItems: "center", justifyContent: "center",
-    shadowColor: BLUE,
-    shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 18,
-    shadowOpacity: 0.45,
+    shadowColor: BLUE, shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 18, shadowOpacity: 0.45,
   },
   continueBtnDisabled: { backgroundColor: "#1E3A8A", shadowOpacity: 0 },
-  continueBtnText: {
-    fontFamily: "Exo2_700Bold",
-    fontSize: 16,
-    color: "#fff",
-    letterSpacing: 0.5,
-  },
+  continueBtnText: { fontFamily: "Exo2_700Bold", fontSize: 16, color: "#fff", letterSpacing: 0.5 },
 
-  // Sheet picker
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
-  },
-  sheet: {
-    position: "absolute",
-    bottom: 0, left: 0, right: 0,
+  // Photo source sheet
+  sourceSheet: {
+    position: "absolute", bottom: 0, left: 0, right: 0,
     backgroundColor: "#111827",
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    maxHeight: "72%",
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderColor: BORDER,
+    borderTopLeftRadius: 22, borderTopRightRadius: 22,
+    paddingTop: 10, borderTopWidth: 1, borderColor: BORDER,
   },
-  sheetHandle: {
-    width: 38, height: 4, borderRadius: 2,
-    backgroundColor: BORDER,
-    alignSelf: "center",
-    marginBottom: 12,
+  sourceTitle: {
+    fontFamily: "Exo2_700Bold", fontSize: 17, color: FG,
+    textAlign: "center", paddingVertical: 12,
   },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: BORDER,
+  sourceTeamNote: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    marginHorizontal: 20, marginBottom: 8,
+    paddingHorizontal: 14, paddingVertical: 10,
+    borderRadius: 12, borderWidth: 1,
   },
-  sheetTitle: {
-    fontFamily: "Exo2_700Bold",
-    fontSize: 16,
-    color: FG,
+  sourceTeamNoteText: { fontSize: 18 },
+  sourceTeamNoteLabel: { fontFamily: "Exo2_500Medium", fontSize: 13, flex: 1 },
+  sourceOption: {
+    flexDirection: "row", alignItems: "center", gap: 14,
+    paddingHorizontal: 20, paddingVertical: 16,
+    borderBottomWidth: 1, borderBottomColor: BORDER,
   },
-  sheetItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: `${BORDER}60`,
-  },
-  sheetItemActive: { backgroundColor: `${BLUE}14` },
-  sheetItemLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
-  sheetItemLabel: {
-    fontFamily: "Exo2_500Medium",
-    fontSize: 15,
-    color: FG,
-  },
-  flagEmoji: { fontSize: 22 },
-  itemDot: {
-    width: 32, height: 32, borderRadius: 8,
-    alignItems: "center", justifyContent: "center",
-  },
-  itemDotText: { fontSize: 15 },
+  sourceOptionIcon: { width: 46, height: 46, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  sourceOptionText: { flex: 1, gap: 2 },
+  sourceOptionTitle: { fontFamily: "Exo2_600SemiBold", fontSize: 15, color: FG },
+  sourceOptionSub: { fontFamily: "Exo2_400Regular", fontSize: 12, color: MUTED },
 
   // Nickname modal
   nicknameOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.65)",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
+    flex: 1, backgroundColor: "rgba(0,0,0,0.65)",
+    justifyContent: "center", alignItems: "center", paddingHorizontal: 24,
   },
   nicknameCard: {
-    width: "100%",
-    backgroundColor: "#111827",
-    borderRadius: 18,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: BORDER,
-    gap: 16,
+    width: "100%", backgroundColor: "#111827",
+    borderRadius: 18, padding: 24, borderWidth: 1, borderColor: BORDER, gap: 16,
   },
-  nicknameCardTitle: {
-    fontFamily: "Exo2_700Bold",
-    fontSize: 18,
-    color: FG,
-    textAlign: "center",
-  },
+  nicknameCardTitle: { fontFamily: "Exo2_700Bold", fontSize: 18, color: FG, textAlign: "center" },
   nicknameInput: {
-    height: 50,
-    borderRadius: 10,
-    backgroundColor: CARD,
-    borderWidth: 1,
-    borderColor: BLUE,
-    paddingHorizontal: 16,
-    fontFamily: "Exo2_400Regular",
-    fontSize: 16,
-    color: FG,
+    height: 50, borderRadius: 10, backgroundColor: CARD,
+    borderWidth: 1, borderColor: BLUE, paddingHorizontal: 16,
+    fontFamily: "Exo2_400Regular", fontSize: 16, color: FG,
   },
-  nicknameActions: {
-    flexDirection: "row",
-    gap: 12,
-  },
+  nicknameActions: { flexDirection: "row", gap: 12 },
   nicknameCancelBtn: {
     flex: 1, height: 46, borderRadius: 10,
-    borderWidth: 1, borderColor: BORDER,
-    alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: BORDER, alignItems: "center", justifyContent: "center",
   },
-  nicknameCancelText: {
-    fontFamily: "Exo2_600SemiBold",
-    fontSize: 15, color: MUTED,
-  },
-  nicknameSaveBtn: {
-    flex: 1, height: 46, borderRadius: 10,
-    backgroundColor: BLUE,
-    alignItems: "center", justifyContent: "center",
-  },
-  nicknameSaveText: {
-    fontFamily: "Exo2_700Bold",
-    fontSize: 15, color: "#fff",
-  },
+  nicknameCancelText: { fontFamily: "Exo2_600SemiBold", fontSize: 15, color: MUTED },
+  nicknameSaveBtn: { flex: 1, height: 46, borderRadius: 10, backgroundColor: BLUE, alignItems: "center", justifyContent: "center" },
+  nicknameSaveText: { fontFamily: "Exo2_700Bold", fontSize: 15, color: "#fff" },
 });
