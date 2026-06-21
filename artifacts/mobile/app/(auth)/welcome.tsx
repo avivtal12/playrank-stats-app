@@ -25,6 +25,15 @@ const { width: W, height: H } = Dimensions.get("window");
 const BLUE = "#2563EB";
 const GOLD = "#FFD166";
 const BG   = "#0D1117";
+const FB   = "#1877F2";
+
+function FacebookIcon() {
+  return (
+    <Svg width={22} height={22} viewBox="0 0 24 24" fill="white">
+      <Path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.885v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+    </Svg>
+  );
+}
 
 // Hard boundary — nothing crosses this into the center
 const LEFT_MAX  = W * 0.26;   // left strip stays 0 → 26%
@@ -230,15 +239,15 @@ export default function WelcomeScreen() {
         </View>
 
         <TouchableOpacity
-          style={styles.btnEmail}
+          style={styles.btnFacebook}
           onPress={async () => {
-            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             router.push("/(auth)/login");
           }}
           activeOpacity={0.85}
         >
-          <Feather name="mail" size={19} color="#64748B" />
-          <Text style={styles.btnEmailText}>Continue with Email</Text>
+          <FacebookIcon />
+          <Text style={styles.btnFacebookText}>Continue with Facebook</Text>
         </TouchableOpacity>
       </View>
 
@@ -247,8 +256,6 @@ export default function WelcomeScreen() {
         <Text style={styles.footerText}>ALL PLATFORMS. ONE RANK.</Text>
         <View style={styles.platforms}>
           {[
-            { label: "PS",    color: "#0070D1" },
-            { label: "XBOX",  color: "#107C10" },
             { label: "NSW",   color: "#E4000F" },
             { label: "STEAM", color: "#66C0F4" },
             { label: "PC",    color: "#94A3B8" },
@@ -380,21 +387,24 @@ const styles = StyleSheet.create({
     color: "#475569",
     fontSize: 13,
   },
-  btnEmail: {
+  btnFacebook: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    height: 52,
+    height: 56,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#1E293B",
-    backgroundColor: "#0F172A",
+    backgroundColor: FB,
+    shadowColor: FB,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 18,
+    shadowOpacity: 0.45,
   },
-  btnEmailText: {
-    fontFamily: "Exo2_500Medium",
-    color: "#CBD5E1",
-    fontSize: 15,
+  btnFacebookText: {
+    fontFamily: "Exo2_700Bold",
+    color: "#fff",
+    fontSize: 16,
+    letterSpacing: 0.5,
   },
 
   /* Footer */
