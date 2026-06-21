@@ -662,20 +662,6 @@ export default function SplashEntry() {
           <Text style={styles.btnDarkText}>Continue with Apple</Text>
         </TouchableOpacity>
 
-        {/* PlayStation */}
-        <TouchableOpacity style={styles.btnDark} activeOpacity={0.82}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setConsentPlatform("playstation"); }}>
-          <MaterialCommunityIcons name="sony-playstation" size={20} color="#fff" />
-          <Text style={styles.btnDarkText}>Continue with PlayStation</Text>
-        </TouchableOpacity>
-
-        {/* Xbox */}
-        <TouchableOpacity style={styles.btnDark} activeOpacity={0.82}
-          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setConsentPlatform("xbox"); }}>
-          <MaterialCommunityIcons name="microsoft-xbox" size={20} color="#fff" />
-          <Text style={styles.btnDarkText}>Continue with Xbox</Text>
-        </TouchableOpacity>
-
         {/* Facebook */}
         <TouchableOpacity style={[styles.btnFacebook, fbLoading && { opacity: 0.75 }]}
           activeOpacity={0.82} onPress={handleFacebookPress} disabled={fbLoading}>

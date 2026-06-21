@@ -18,7 +18,7 @@ router.get("/auth/facebook/start", (_req: Request, res: Response) => {
   const url = new URL("https://www.facebook.com/v20.0/dialog/oauth");
   url.searchParams.set("client_id",     APP_ID);
   url.searchParams.set("redirect_uri",  CALLBACK_URI);
-  url.searchParams.set("scope",         "public_profile,email");
+  url.searchParams.set("scope",         "public_profile");
   url.searchParams.set("response_type", "code");
   res.redirect(url.toString());
 });
