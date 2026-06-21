@@ -5,14 +5,19 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Dimensions,
   Image,
+  KeyboardAvoidingView,
+  Modal,
   Platform,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import Animated, {
@@ -374,8 +379,44 @@ function GlowOrb({ delay, color, w, h, top }: { delay: number; color: string; w:
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 export default function SplashEntry() {
-  const { user, socialLogin } = useAuth();
+  const { user, socialLogin, register } = useAuth();
   const [consentPlatform, setConsentPlatform] = useState<SocialPlatform | null>(null);
+
+  // Email sign-up modal state
+  const [emailModalVisible, setEmailModalVisible] = useState(false);
+  const [emEmail, setEmEmail]       = useState("");
+  const [emUsername, setEmUsername] = useState("");
+  const [emPassword, setEmPassword] = useState("");
+  const [emConfirm, setEmConfirm]   = useState("");
+  const [emShowPw, setEmShowPw]     = useState(false);
+  const [emLoading, setEmLoading]   = useState(false);
+  const [emError, setEmError]       = useState("");
+  const emUserRef = useRef<TextInput>(null);
+  const emPwRef   = useRef<TextInput>(null);
+  const emCfRef   = useRef<TextInput>(null);
+
+  const openEmailModal = () => {
+    setEmEmail(""); setEmUsername(""); setEmPassword("");
+    setEmConfirm(""); setEmError(""); setEmLoading(false);
+    setEmailModalVisible(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  };
+
+  const handleEmailSignup = async () => {
+    const e = emEmail.trim(); const u = emUsername.trim();
+    const p = emPassword; const c = emConfirm;
+    if (!e || !u || !p) { setEmError("Please fill in all fields."); return; }
+    if (!/\S+@\S+\.\S+/.test(e)) { setEmError("Enter a valid email address."); return; }
+    if (u.length < 3) { setEmError("Username must be at least 3 characters."); return; }
+    if (p.length < 6) { setEmError("Password must be at least 6 characters."); return; }
+    if (p !== c) { setEmError("Passwords don't match."); return; }
+    setEmError(""); setEmLoading(true);
+    const result = await register({ username: u, email: e, password: p, platform: "PC", favoriteGame: "FIFA 25" });
+    setEmLoading(false);
+    if (!result.success) { setEmError(result.error ?? "Registration failed."); return; }
+    setEmailModalVisible(false);
+    router.replace("/(auth)/profile-setup");
+  };
 
   const handleSocialAllow = async (data: SocialData) => {
     setConsentPlatform(null);
@@ -645,7 +686,8 @@ export default function SplashEntry() {
 
         {/* Sign up with Email */}
         <TouchableOpacity style={styles.btnEmail} activeOpacity={0.82}
-          onPress={() => router.push("/(auth)/register")}>
+          onPress={openEmailModal}>
+          <Feather name="mail" size={18} color={BLUE} style={{ marginRight: 8 }} />
           <Text style={styles.btnEmailText}>Sign up with Email</Text>
         </TouchableOpacity>
 
@@ -665,6 +707,149 @@ export default function SplashEntry() {
         onAllow={handleSocialAllow}
         onCancel={() => setConsentPlatform(null)}
       />
+
+      {/* ── Email Sign-up Modal ── */}
+      <Modal
+        visible={emailModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setEmailModalVisible(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setEmailModalVisible(false)}>
+          <View style={styles.emOverlay} />
+        </TouchableWithoutFeedback>
+
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.emKAV}
+          pointerEvents="box-none"
+        >
+          <View style={styles.emSheet}>
+            <LinearGradient
+              colors={["#111827", "#0D1117"]}
+              style={StyleSheet.absoluteFillObject}
+              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            />
+
+            {/* Handle */}
+            <View style={styles.emHandle} />
+
+            {/* Header */}
+            <View style={styles.emHeader}>
+              <View style={styles.emIconWrap}>
+                <Feather name="mail" size={20} color={BLUE} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.emTitle}>Create Account</Text>
+                <Text style={styles.emSub}>Sign up to start ranking</Text>
+              </View>
+              <TouchableOpacity onPress={() => setEmailModalVisible(false)} style={styles.emClose}>
+                <Feather name="x" size={20} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Email */}
+            <View style={styles.emField}>
+              <Feather name="at-sign" size={16} color="#6B7280" style={styles.emFieldIcon} />
+              <TextInput
+                style={styles.emInput}
+                placeholder="Email address"
+                placeholderTextColor="#4B5563"
+                value={emEmail}
+                onChangeText={setEmEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                returnKeyType="next"
+                onSubmitEditing={() => emUserRef.current?.focus()}
+              />
+            </View>
+
+            {/* Username */}
+            <View style={styles.emField}>
+              <Feather name="user" size={16} color="#6B7280" style={styles.emFieldIcon} />
+              <TextInput
+                ref={emUserRef}
+                style={styles.emInput}
+                placeholder="Gamer tag / username"
+                placeholderTextColor="#4B5563"
+                value={emUsername}
+                onChangeText={setEmUsername}
+                autoCapitalize="none"
+                returnKeyType="next"
+                onSubmitEditing={() => emPwRef.current?.focus()}
+              />
+            </View>
+
+            {/* Password */}
+            <View style={styles.emField}>
+              <Feather name="lock" size={16} color="#6B7280" style={styles.emFieldIcon} />
+              <TextInput
+                ref={emPwRef}
+                style={[styles.emInput, { flex: 1 }]}
+                placeholder="Password (min 6 chars)"
+                placeholderTextColor="#4B5563"
+                value={emPassword}
+                onChangeText={setEmPassword}
+                secureTextEntry={!emShowPw}
+                autoCapitalize="none"
+                returnKeyType="next"
+                onSubmitEditing={() => emCfRef.current?.focus()}
+              />
+              <TouchableOpacity onPress={() => setEmShowPw(v => !v)} style={{ padding: 4 }}>
+                <Feather name={emShowPw ? "eye-off" : "eye"} size={16} color="#6B7280" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Confirm Password */}
+            <View style={styles.emField}>
+              <Feather name="lock" size={16} color="#6B7280" style={styles.emFieldIcon} />
+              <TextInput
+                ref={emCfRef}
+                style={[styles.emInput, { flex: 1 }]}
+                placeholder="Confirm password"
+                placeholderTextColor="#4B5563"
+                value={emConfirm}
+                onChangeText={setEmConfirm}
+                secureTextEntry={!emShowPw}
+                autoCapitalize="none"
+                returnKeyType="done"
+                onSubmitEditing={handleEmailSignup}
+              />
+            </View>
+
+            {/* Error */}
+            {!!emError && (
+              <View style={styles.emErrorRow}>
+                <Feather name="alert-circle" size={13} color="#EF4444" />
+                <Text style={styles.emErrorText}>{emError}</Text>
+              </View>
+            )}
+
+            {/* Submit */}
+            <TouchableOpacity
+              style={[styles.emBtn, emLoading && { opacity: 0.7 }]}
+              onPress={handleEmailSignup}
+              activeOpacity={0.85}
+              disabled={emLoading}
+            >
+              <LinearGradient
+                colors={[BLUE, "#1D4ED8"]}
+                style={StyleSheet.absoluteFillObject}
+                start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+              />
+              {emLoading
+                ? <ActivityIndicator color="#fff" size="small" />
+                : <Text style={styles.emBtnText}>Create Account →</Text>
+              }
+            </TouchableOpacity>
+
+            <Text style={styles.emLegal}>
+              By signing up you agree to our Terms of Service and Privacy Policy.
+            </Text>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -840,5 +1025,91 @@ const styles = StyleSheet.create({
     fontFamily: "Exo2_600SemiBold",
     fontSize: 13,
     color: BLUE,
+  },
+
+  // ── Email Signup Modal ────────────────────────────────────────────────────
+  emOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.72)",
+  },
+  emKAV: {
+    position: "absolute",
+    left: 0, right: 0, bottom: 0,
+  },
+  emSheet: {
+    backgroundColor: "#0D1117",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 24,
+    paddingBottom: 36,
+    overflow: "hidden",
+    borderTopWidth: 1,
+    borderColor: "rgba(37,99,235,0.25)",
+  },
+  emHandle: {
+    width: 38, height: 4, borderRadius: 2,
+    backgroundColor: "#374151",
+    alignSelf: "center",
+    marginTop: 12, marginBottom: 20,
+  },
+  emHeader: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    marginBottom: 20,
+  },
+  emIconWrap: {
+    width: 44, height: 44, borderRadius: 12,
+    backgroundColor: "rgba(37,99,235,0.14)",
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: "rgba(37,99,235,0.3)",
+  },
+  emTitle: {
+    fontFamily: "Exo2_700Bold",
+    fontSize: 18, color: "#F9FAFB", letterSpacing: 0.3,
+  },
+  emSub: {
+    fontFamily: "Exo2_400Regular",
+    fontSize: 12, color: "#6B7280", marginTop: 1,
+  },
+  emClose: {
+    width: 36, height: 36, borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    alignItems: "center", justifyContent: "center",
+  },
+  emField: {
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: "#111827",
+    borderRadius: 12, borderWidth: 1,
+    borderColor: "#1F2937",
+    paddingHorizontal: 14, height: 50,
+    marginBottom: 10,
+  },
+  emFieldIcon: { marginRight: 10 },
+  emInput: {
+    flex: 1,
+    fontFamily: "Exo2_400Regular",
+    fontSize: 15, color: "#E5E7EB",
+  },
+  emErrorRow: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    marginBottom: 10,
+  },
+  emErrorText: {
+    fontFamily: "Exo2_400Regular",
+    fontSize: 12, color: "#EF4444", flex: 1,
+  },
+  emBtn: {
+    height: 52, borderRadius: 13,
+    alignItems: "center", justifyContent: "center",
+    marginTop: 4, overflow: "hidden",
+  },
+  emBtnText: {
+    fontFamily: "Exo2_700Bold",
+    fontSize: 16, color: "#fff", letterSpacing: 0.4,
+  },
+  emLegal: {
+    fontFamily: "Exo2_400Regular",
+    fontSize: 11, color: "#374151",
+    textAlign: "center", marginTop: 14,
+    paddingHorizontal: 10,
   },
 });
