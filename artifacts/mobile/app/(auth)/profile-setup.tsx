@@ -33,11 +33,11 @@ type TeamEntry = { label: string; colors: [string,string]; icon: string };
 type League = { label: string; badge: string; color: string; teams: TeamEntry[] };
 
 const LEAGUE_LOGOS: Record<string, ImageSourcePropType> = {
-  "Premier League": require("../../../assets/images/league_premier.png"),
-  "LaLiga":         require("../../../assets/images/league_laliga.png"),
-  "Bundesliga":     require("../../../assets/images/league_bundesliga.png"),
-  "Serie A":        require("../../../assets/images/league_serie_a.png"),
-  "Ligat Ha'al":    require("../../../assets/images/league_ligat.png"),
+  "Premier League": require("../../assets/images/league_premier.png"),
+  "LaLiga":         require("../../assets/images/league_laliga.png"),
+  "Bundesliga":     require("../../assets/images/league_bundesliga.png"),
+  "Serie A":        require("../../assets/images/league_serie_a.png"),
+  "Ligat Ha'al":    require("../../assets/images/league_ligat.png"),
 };
 
 const LEAGUES: League[] = [
