@@ -209,8 +209,11 @@ export default function ProfileSetupScreen() {
   const [photoSourceModal, setPhotoSourceModal] = useState(false);
   const [loadingPhoto, setLoadingPhoto]   = useState(false);
   const [removingBg, setRemovingBg]       = useState(false);
+  const [applyingJersey, setApplyingJersey] = useState(false);
+  const [rawBase64, setRawBase64]           = useState<string>("");
 
   const ringAnim = useRef(new Animated.Value(0)).current;
+  const teamChangeRef = useRef(false);
 
   // ── First-time-only guard ─────────────────────────────────────────────────
   useEffect(() => {
@@ -219,6 +222,14 @@ export default function ProfileSetupScreen() {
       return () => clearTimeout(t);
     }
   }, []);
+
+  // ── Re-apply jersey when team changes (if photo already picked) ───────────
+  useEffect(() => {
+    if (!teamChangeRef.current) { teamChangeRef.current = true; return; }
+    if (rawBase64) {
+      processPhoto(rawBase64, favoriteTeam, true);
+    }
+  }, [favoriteTeam]);
 
   const teamObj     = TEAMS.find((t) => t.label === favoriteTeam);
   const gameObj     = GAMES.find((g) => g.label === favoriteGame);
@@ -229,29 +240,49 @@ export default function ProfileSetupScreen() {
     ? teamObj.colors
     : [BLUE, "#7C3AED"];
 
-  // ── Background removal ───────────────────────────────────────────────────
-  const removeBackground = async (localUri: string, base64Data: string) => {
-    if (!base64Data) {
-      setAvatar(localUri);
-      return;
-    }
-    setAvatar(localUri);
-    setRemovingBg(true);
-    try {
-      const res = await fetch(`${API_BASE}/api/bg-remove`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64: base64Data }),
-      });
-      const data = await res.json() as { imageUrl?: string; error?: string };
-      if (data.imageUrl) {
-        setAvatar(data.imageUrl);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  // ── Unified photo processor ───────────────────────────────────────────────
+  const processPhoto = async (base64Data: string, team: string, keepPreview = false) => {
+    if (!base64Data) return;
+
+    if (team) {
+      // Apply jersey + remove background in one server call
+      if (!keepPreview) setAvatar(null);
+      setApplyingJersey(true);
+      try {
+        const res = await fetch(`${API_BASE}/api/jersey-apply`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: base64Data, teamName: team }),
+        });
+        const data = await res.json() as { imageUrl?: string; error?: string };
+        if (data.imageUrl) {
+          setAvatar(data.imageUrl);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+      } catch {
+        // keep current on failure
+      } finally {
+        setApplyingJersey(false);
       }
-    } catch {
-      // keep original on failure
-    } finally {
-      setRemovingBg(false);
+    } else {
+      // Just remove background
+      setRemovingBg(true);
+      try {
+        const res = await fetch(`${API_BASE}/api/bg-remove`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: base64Data }),
+        });
+        const data = await res.json() as { imageUrl?: string; error?: string };
+        if (data.imageUrl) {
+          setAvatar(data.imageUrl);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+      } catch {
+        // keep original on failure
+      } finally {
+        setRemovingBg(false);
+      }
     }
   };
 
@@ -279,7 +310,10 @@ export default function ProfileSetupScreen() {
     if (!result.canceled && result.assets.length > 0) {
       const asset = result.assets[0];
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      await removeBackground(asset.uri, asset.base64 ?? "");
+      setAvatar(asset.uri);
+      const b64 = asset.base64 ?? "";
+      setRawBase64(b64);
+      await processPhoto(b64, favoriteTeam);
     }
   };
 
@@ -300,7 +334,10 @@ export default function ProfileSetupScreen() {
     if (!result.canceled && result.assets.length > 0) {
       const asset = result.assets[0];
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      await removeBackground(asset.uri, asset.base64 ?? "");
+      setAvatar(asset.uri);
+      const b64 = asset.base64 ?? "";
+      setRawBase64(b64);
+      await processPhoto(b64, favoriteTeam);
     }
   };
 
@@ -349,7 +386,7 @@ export default function ProfileSetupScreen() {
               <ActivityIndicator color={ringColors[0]} size="large" />
               <Text style={[styles.heroStatusText, { color: MUTED }]}>Loading…</Text>
             </View>
-          ) : removingBg ? (
+          ) : (removingBg || applyingJersey) ? (
             <>
               {avatar && (
                 <Image source={{ uri: avatar }} style={[styles.heroImage, { opacity: 0.35 }]} resizeMode="cover" />
@@ -357,8 +394,15 @@ export default function ProfileSetupScreen() {
               <View style={styles.heroOverlayCenter}>
                 <ActivityIndicator color={ringColors[0]} size="large" />
                 <Text style={[styles.heroStatusText, { color: ringColors[0] }]}>
-                  Removing background…
+                  {applyingJersey
+                    ? `Dressing you in ${favoriteTeam || "team"} jersey…`
+                    : "Removing background…"}
                 </Text>
+                {applyingJersey && (
+                  <Text style={[styles.heroStatusText, { color: MUTED, fontSize: 11, marginTop: 2 }]}>
+                    This takes ~20 seconds
+                  </Text>
+                )}
               </View>
             </>
           ) : avatar ? (
@@ -392,13 +436,15 @@ export default function ProfileSetupScreen() {
                 Tap to add your photo
               </Text>
               <Text style={styles.heroPlaceholderSub}>
-                Background removed automatically
+                {favoriteTeam
+                  ? `Background removed · ${favoriteTeam} jersey applied`
+                  : "Background removed automatically"}
               </Text>
             </View>
           )}
 
-          {/* Camera badge (always visible when photo is set) */}
-          {avatar && !removingBg && !loadingPhoto && (
+          {/* Camera badge (always visible when photo is set and not processing) */}
+          {avatar && !removingBg && !applyingJersey && !loadingPhoto && (
             <LinearGradient
               colors={ringColors}
               style={styles.heroCameraBtn}
