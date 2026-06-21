@@ -4,7 +4,7 @@ import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -190,6 +190,8 @@ function ProfileRow({
 }
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
+const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? "";
+
 export default function ProfileSetupScreen() {
   const { user, updateUser } = useAuth();
   const insets = useSafeAreaInsets();
@@ -206,8 +208,16 @@ export default function ProfileSetupScreen() {
   const [saving, setSaving]               = useState(false);
   const [photoSourceModal, setPhotoSourceModal] = useState(false);
   const [loadingPhoto, setLoadingPhoto]   = useState(false);
+  const [removingBg, setRemovingBg]       = useState(false);
 
   const ringAnim = useRef(new Animated.Value(0)).current;
+
+  // ── First-time-only guard ─────────────────────────────────────────────────
+  useEffect(() => {
+    if (user?.profileComplete) {
+      router.replace("/(tabs)/");
+    }
+  }, []);
 
   const teamObj     = TEAMS.find((t) => t.label === favoriteTeam);
   const gameObj     = GAMES.find((g) => g.label === favoriteGame);
@@ -218,6 +228,32 @@ export default function ProfileSetupScreen() {
     ? teamObj.colors
     : [BLUE, "#7C3AED"];
 
+  // ── Background removal ───────────────────────────────────────────────────
+  const removeBackground = async (localUri: string, base64Data: string) => {
+    if (!base64Data) {
+      setAvatar(localUri);
+      return;
+    }
+    setAvatar(localUri);
+    setRemovingBg(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/bg-remove`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64: base64Data }),
+      });
+      const data = await res.json() as { imageUrl?: string; error?: string };
+      if (data.imageUrl) {
+        setAvatar(data.imageUrl);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+    } catch {
+      // keep original on failure
+    } finally {
+      setRemovingBg(false);
+    }
+  };
+
   // ── Photo pickers ────────────────────────────────────────────────────────────
   const handleAvatarTap = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -227,39 +263,39 @@ export default function ProfileSetupScreen() {
   const pickFromLibrary = async () => {
     setPhotoSourceModal(false);
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      return;
-    }
+    if (!perm.granted) return;
     setLoadingPhoto(true);
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: "images",
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.85,
+      quality: 0.8,
+      base64: true,
     });
     setLoadingPhoto(false);
     if (!result.canceled && result.assets.length > 0) {
-      setAvatar(result.assets[0].uri);
+      const asset = result.assets[0];
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      await removeBackground(asset.uri, asset.base64 ?? "");
     }
   };
 
   const pickFromCamera = async () => {
     setPhotoSourceModal(false);
     const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      return;
-    }
+    if (!perm.granted) return;
     setLoadingPhoto(true);
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
       aspect: [1, 1],
-      quality: 0.85,
+      quality: 0.8,
+      base64: true,
     });
     setLoadingPhoto(false);
     if (!result.canceled && result.assets.length > 0) {
-      setAvatar(result.assets[0].uri);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      const asset = result.assets[0];
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      await removeBackground(asset.uri, asset.base64 ?? "");
     }
   };
 
@@ -317,14 +353,24 @@ export default function ProfileSetupScreen() {
                 {loadingPhoto ? (
                   <View style={styles.avatarPlaceholder}>
                     <ActivityIndicator color={ringColors[0]} size="large" />
+                    <Text style={[styles.avatarStatusText, { color: MUTED }]}>Loading…</Text>
                   </View>
+                ) : removingBg ? (
+                  <>
+                    {avatar && <Image source={{ uri: avatar }} style={[styles.avatarImage, { opacity: 0.4 }]} />}
+                    <View style={styles.avatarBgOverlay}>
+                      <ActivityIndicator color={ringColors[0]} size="large" />
+                      <Text style={[styles.avatarStatusText, { color: ringColors[0] }]}>
+                        Removing background…
+                      </Text>
+                    </View>
+                  </>
                 ) : avatar ? (
                   <>
                     <Image source={{ uri: avatar }} style={styles.avatarImage} />
-                    {/* Team color overlay at bottom */}
                     {teamObj && (
                       <LinearGradient
-                        colors={["transparent", ringColors[0] + "66"]}
+                        colors={["transparent", ringColors[0] + "55"]}
                         style={styles.avatarOverlay}
                         start={{ x: 0, y: 0.4 }}
                         end={{ x: 0, y: 1 }}
@@ -362,9 +408,9 @@ export default function ProfileSetupScreen() {
             </View>
           )}
 
-          {!avatar && !loadingPhoto && (
+          {!avatar && !loadingPhoto && !removingBg && (
             <Text style={styles.tapHint}>
-              Tap to {teamObj ? "add photo — we'll style it with your team colors" : "add your photo"}
+              Tap to add your photo — background will be removed automatically
             </Text>
           )}
         </View>
@@ -497,7 +543,7 @@ export default function ProfileSetupScreen() {
             <View style={[styles.sourceTeamNote, { backgroundColor: ringColors[0] + "18", borderColor: ringColors[0] + "44" }]}>
               <Text style={styles.sourceTeamNoteText}>{teamObj.icon}</Text>
               <Text style={[styles.sourceTeamNoteLabel, { color: ringColors[0] }]}>
-                Your photo will be styled with {teamObj.label} colors
+                Background will be removed automatically
               </Text>
             </View>
           )}
@@ -617,6 +663,15 @@ const styles = StyleSheet.create({
     backgroundColor: "#1C2433", gap: 4,
   },
   avatarHint: { fontSize: 22, marginTop: 2 },
+  avatarBgOverlay: {
+    position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(13,17,23,0.65)", gap: 8,
+  },
+  avatarStatusText: {
+    fontFamily: "Exo2_500Medium", fontSize: 11, textAlign: "center",
+    paddingHorizontal: 6,
+  },
   cameraBtn: {
     position: "absolute", bottom: 4, right: 4,
     width: 32, height: 32, borderRadius: 16,

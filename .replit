@@ -38,3 +38,8 @@ externalPort = 80
 [[ports]]
 localPort = 18116
 externalPort = 3002
+
+[userenv]
+
+[userenv.shared]
+EXPO_PUBLIC_API_BASE_URL = "https://b9a17849-5036-435e-9cf7-2048c2afe491-00-219f9hhx9dpeq.sisko.replit.dev"
