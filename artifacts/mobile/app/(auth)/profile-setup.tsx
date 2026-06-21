@@ -59,11 +59,11 @@ const LEAGUES: League[] = [
       { label: "Manchester United",     colors: ["#DC2626", "#FBBF24"], icon: "⚽", logo: require("../../assets/images/teams/man_united.png") },
       { label: "Newcastle United",      colors: ["#1F2937", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/newcastle.png") },
       { label: "Nottingham Forest",     colors: ["#DC2626", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/nottingham_forest.png") },
-      { label: "Sunderland",            colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Sunderland",            colors: ["#DC2626", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/sunderland.png") },
       { label: "Tottenham Hotspur",     colors: ["#F1F5F9", "#1E3A8A"], icon: "⚽", logo: require("../../assets/images/teams/tottenham.png") },
       { label: "West Ham United",       colors: ["#7C1E3F", "#60A5FA"], icon: "⚽", logo: require("../../assets/images/teams/west_ham.png") },
       { label: "Wolverhampton",         colors: ["#FBBF24", "#1F2937"], icon: "⚽", logo: require("../../assets/images/teams/wolves.png") },
-      { label: "Leeds United",          colors: ["#F1F5F9", "#1D4ED8"], icon: "⚽" },
+      { label: "Leeds United",          colors: ["#F1F5F9", "#1D4ED8"], icon: "⚽", logo: require("../../assets/images/teams/leeds.png") },
     ],
   },
   {
