@@ -1,9 +1,8 @@
 import { Feather } from "@expo/vector-icons";
-import * as AuthSession from "expo-auth-session";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -26,20 +25,13 @@ import Svg, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
 
-WebBrowser.maybeCompleteAuthSession();
-
 const { width: W, height: H } = Dimensions.get("window");
 const BLUE = "#2563EB";
 const GOLD = "#FFD166";
 const BG   = "#0D1117";
 const FB   = "#1877F2";
 
-const FB_APP_ID  = process.env.EXPO_PUBLIC_FACEBOOK_APP_ID  ?? "";
-const API_BASE   = process.env.EXPO_PUBLIC_API_BASE_URL     ?? "";
-
-const FB_DISCOVERY: AuthSession.DiscoveryDocument = {
-  authorizationEndpoint: "https://www.facebook.com/v20.0/dialog/oauth",
-};
+const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? "";
 
 function FacebookIcon() {
   return (
@@ -58,53 +50,42 @@ export default function WelcomeScreen() {
   const { socialLogin } = useAuth();
   const [fbLoading, setFbLoading] = useState(false);
 
-  // ── Build redirect URI (scheme-based for native, localhost for web) ────────
-  const redirectUri = AuthSession.makeRedirectUri({ scheme: "mobile" });
-
-  // ── Facebook OAuth request ─────────────────────────────────────────────────
-  const [request, response, promptAsync] = AuthSession.useAuthRequest(
-    {
-      clientId: FB_APP_ID,
-      scopes: ["public_profile", "email"],
-      redirectUri,
-      responseType: AuthSession.ResponseType.Code,
-      usePKCE: false,
-    },
-    FB_DISCOVERY
-  );
-
-  // ── Handle OAuth response ─────────────────────────────────────────────────
-  useEffect(() => {
-    if (response?.type === "success" && response.params.code) {
-      handleFacebookCode(response.params.code);
-    } else if (response?.type === "error") {
-      setFbLoading(false);
-      Alert.alert("Facebook login failed", response.error?.message ?? "Unknown error");
-    } else if (response?.type === "dismiss" || response?.type === "cancel") {
-      setFbLoading(false);
-    }
-  }, [response]);
-
-  // ── Exchange code → token → profile via our API server ────────────────────
-  const handleFacebookCode = async (code: string) => {
+  // ── Facebook OAuth via server-side redirect ───────────────────────────────
+  // Flow: App opens browser → /api/auth/facebook/start → Facebook → /callback
+  //       → server exchanges code, fetches profile → redirects to mobile://oauth?...
+  //       → App catches deep link, calls socialLogin
+  const handleFacebookPress = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setFbLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/facebook`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, redirectUri }),
-      });
-      const data = await res.json() as {
-        name?: string; email?: string; avatar?: string; error?: string;
-      };
-      if (!res.ok || data.error) {
-        throw new Error(data.error ?? "Server error");
+      const result = await WebBrowser.openAuthSessionAsync(
+        `${API_BASE}/api/auth/facebook/start`,
+        "mobile://oauth"
+      );
+
+      if (result.type !== "success") {
+        // User cancelled or dismissed
+        return;
       }
+
+      // Parse profile data from the deep link URL
+      const url  = new URL(result.url);
+      const error = url.searchParams.get("error");
+      if (error) {
+        Alert.alert("Facebook login failed", decodeURIComponent(error));
+        return;
+      }
+
+      const name   = url.searchParams.get("name")   ?? "Facebook User";
+      const email  = url.searchParams.get("email")  ?? `fb_unknown@playrank.app`;
+      const avatar = url.searchParams.get("avatar") ?? undefined;
+
       await socialLogin({
         platform: "facebook",
-        name: data.name ?? "Facebook User",
-        email: data.email ?? `fb_unknown@playrank.app`,
-        nickname: (data.name ?? "Player").split(" ")[0],
-        avatar: data.avatar,
+        name,
+        email,
+        nickname: name.split(" ")[0],
+        avatar:   avatar || undefined,
       });
       router.replace("/(auth)/profile-setup");
     } catch (err: unknown) {
@@ -113,19 +94,6 @@ export default function WelcomeScreen() {
     } finally {
       setFbLoading(false);
     }
-  };
-
-  const handleFacebookPress = async () => {
-    if (!FB_APP_ID) {
-      Alert.alert(
-        "Not configured",
-        "Facebook App ID is not set. Add EXPO_PUBLIC_FACEBOOK_APP_ID to your environment variables."
-      );
-      return;
-    }
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setFbLoading(true);
-    promptAsync();
   };
 
   return (
@@ -252,7 +220,7 @@ export default function WelcomeScreen() {
         <TouchableOpacity
           style={[styles.btnFacebook, fbLoading && { opacity: 0.75 }]}
           onPress={handleFacebookPress}
-          disabled={fbLoading || !request}
+          disabled={fbLoading}
           activeOpacity={0.85}
         >
           {fbLoading ? (

@@ -3,52 +3,64 @@ import type { Request, Response } from "express";
 
 const router = Router();
 
-router.post("/auth/facebook", async (req: Request, res: Response) => {
-  const { code, redirectUri } = req.body as { code?: string; redirectUri?: string };
+const APP_ID     = process.env["FACEBOOK_APP_ID"]     ?? "";
+const APP_SECRET = process.env["FACEBOOK_APP_SECRET"] ?? "";
+const API_BASE   = process.env["EXPO_PUBLIC_API_BASE_URL"] ?? "";
 
-  if (!code || !redirectUri) {
-    res.status(400).json({ error: "code and redirectUri are required" });
+const CALLBACK_URI = `${API_BASE}/api/auth/facebook/callback`;
+
+// ── Step 1: redirect browser to Facebook login ────────────────────────────────
+router.get("/auth/facebook/start", (_req: Request, res: Response) => {
+  if (!APP_ID) {
+    res.status(500).send("FACEBOOK_APP_ID not configured");
     return;
   }
+  const url = new URL("https://www.facebook.com/v20.0/dialog/oauth");
+  url.searchParams.set("client_id",     APP_ID);
+  url.searchParams.set("redirect_uri",  CALLBACK_URI);
+  url.searchParams.set("scope",         "public_profile,email");
+  url.searchParams.set("response_type", "code");
+  res.redirect(url.toString());
+});
 
-  const appId     = process.env["FACEBOOK_APP_ID"];
-  const appSecret = process.env["FACEBOOK_APP_SECRET"];
+// ── Step 2: Facebook redirects here with ?code=… ─────────────────────────────
+router.get("/auth/facebook/callback", async (req: Request, res: Response) => {
+  const code  = req.query["code"]  as string | undefined;
+  const error = req.query["error"] as string | undefined;
 
-  if (!appId || !appSecret) {
-    req.log.error("FACEBOOK_APP_ID or FACEBOOK_APP_SECRET not configured");
-    res.status(500).json({ error: "Facebook credentials not configured on server" });
+  if (error || !code) {
+    res.redirect(`mobile://oauth?error=${encodeURIComponent(error ?? "cancelled")}`);
     return;
   }
 
   try {
-    // ── Step 1: Exchange auth code for access token ───────────────────────
-    const tokenUrl =
-      `https://graph.facebook.com/v20.0/oauth/access_token` +
-      `?client_id=${encodeURIComponent(appId)}` +
-      `&client_secret=${encodeURIComponent(appSecret)}` +
-      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
-      `&code=${encodeURIComponent(code)}`;
+    // Exchange code → access token
+    const tokenUrl = new URL("https://graph.facebook.com/v20.0/oauth/access_token");
+    tokenUrl.searchParams.set("client_id",     APP_ID);
+    tokenUrl.searchParams.set("client_secret", APP_SECRET);
+    tokenUrl.searchParams.set("redirect_uri",  CALLBACK_URI);
+    tokenUrl.searchParams.set("code",          code);
 
-    const tokenRes  = await fetch(tokenUrl);
+    const tokenRes  = await fetch(tokenUrl.toString());
     const tokenData = await tokenRes.json() as {
       access_token?: string;
       error?: { message: string };
     };
 
-    if (!tokenRes.ok || !tokenData.access_token) {
+    if (!tokenData.access_token) {
+      const msg = tokenData.error?.message ?? "Token exchange failed";
       req.log.warn({ tokenData }, "Facebook token exchange failed");
-      res.status(400).json({ error: tokenData.error?.message ?? "Token exchange failed" });
+      res.redirect(`mobile://oauth?error=${encodeURIComponent(msg)}`);
       return;
     }
 
-    // ── Step 2: Fetch user profile from Graph API ─────────────────────────
-    const profileUrl =
-      `https://graph.facebook.com/me` +
-      `?fields=id,name,email,picture.type(large)` +
-      `&access_token=${tokenData.access_token}`;
+    // Fetch user profile
+    const profileUrl = new URL("https://graph.facebook.com/me");
+    profileUrl.searchParams.set("fields",       "id,name,email,picture.type(large)");
+    profileUrl.searchParams.set("access_token", tokenData.access_token);
 
-    const profileRes  = await fetch(profileUrl);
-    const profile     = await profileRes.json() as {
+    const profileRes  = await fetch(profileUrl.toString());
+    const profile = await profileRes.json() as {
       id?: string;
       name?: string;
       email?: string;
@@ -56,23 +68,31 @@ router.post("/auth/facebook", async (req: Request, res: Response) => {
       error?: { message: string };
     };
 
-    if (!profileRes.ok || profile.error) {
+    if (profile.error || !profile.id) {
+      const msg = profile.error?.message ?? "Profile fetch failed";
       req.log.warn({ profile }, "Facebook profile fetch failed");
-      res.status(400).json({ error: profile.error?.message ?? "Profile fetch failed" });
+      res.redirect(`mobile://oauth?error=${encodeURIComponent(msg)}`);
       return;
     }
 
     req.log.info({ fbId: profile.id, name: profile.name }, "Facebook login success");
 
-    res.json({
-      name:   profile.name ?? "Facebook User",
+    // Redirect back to the native app with profile data
+    const params = new URLSearchParams({
+      name:   profile.name  ?? "Facebook User",
       email:  profile.email ?? `fb_${profile.id}@playrank.app`,
-      avatar: profile.picture?.data?.url ?? null,
+      avatar: profile.picture?.data?.url ?? "",
     });
+    res.redirect(`mobile://oauth?${params.toString()}`);
   } catch (err) {
     req.log.error({ err }, "Facebook auth error");
-    res.status(500).json({ error: "Internal server error" });
+    res.redirect(`mobile://oauth?error=${encodeURIComponent("Server error")}`);
   }
+});
+
+// ── Legacy POST (kept for compatibility) ──────────────────────────────────────
+router.post("/auth/facebook", async (req: Request, res: Response) => {
+  res.status(410).json({ error: "Use GET /api/auth/facebook/start instead" });
 });
 
 export default router;
