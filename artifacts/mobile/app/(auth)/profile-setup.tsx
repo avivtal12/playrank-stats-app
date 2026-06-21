@@ -3,7 +3,7 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -193,7 +193,9 @@ function ProfileRow({
 const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? "";
 
 export default function ProfileSetupScreen() {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, register } = useAuth();
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const isEmailMode = params.mode === "email";
   const insets = useSafeAreaInsets();
 
   const [avatar, setAvatar]               = useState<string | null>(user?.avatar ?? null);
@@ -211,6 +213,15 @@ export default function ProfileSetupScreen() {
   const [removingBg, setRemovingBg]       = useState(false);
   const [applyingJersey, setApplyingJersey] = useState(false);
   const [rawBase64, setRawBase64]           = useState<string>("");
+
+  // Email-mode-only fields
+  const [emailField, setEmailField]     = useState("");
+  const [passwordField, setPasswordField] = useState("");
+  const [confirmField, setConfirmField] = useState("");
+  const [showPw, setShowPw]             = useState(false);
+  const [emailError, setEmailError]     = useState("");
+  const pwRef = useRef<TextInput>(null);
+  const cfRef = useRef<TextInput>(null);
 
   const ringAnim = useRef(new Animated.Value(0)).current;
   const teamChangeRef = useRef(false);
@@ -344,8 +355,37 @@ export default function ProfileSetupScreen() {
   // ── Save ─────────────────────────────────────────────────────────────────────
   const handleContinue = async () => {
     if (!nickname.trim()) return;
-    setSaving(true);
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setEmailError("");
+
+    // Email sign-up: validate & create account first
+    if (isEmailMode) {
+      const e = emailField.trim();
+      const p = passwordField;
+      const c = confirmField;
+      if (!e || !p) { setEmailError("Email and password are required."); return; }
+      if (!/\S+@\S+\.\S+/.test(e)) { setEmailError("Enter a valid email address."); return; }
+      if (p.length < 6) { setEmailError("Password must be at least 6 characters."); return; }
+      if (p !== c) { setEmailError("Passwords don't match."); return; }
+
+      setSaving(true);
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const result = await register({
+        username: nickname.trim(),
+        email: e,
+        password: p,
+        platform: (platform || "PC") as Platform,
+        favoriteGame: favoriteGame || "EA FC 25",
+      });
+      if (!result.success) {
+        setSaving(false);
+        setEmailError(result.error ?? "Registration failed. Please try again.");
+        return;
+      }
+    } else {
+      setSaving(true);
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+
     await updateUser({
       nickname: nickname.trim(),
       favoriteTeam,
@@ -465,6 +505,66 @@ export default function ProfileSetupScreen() {
 
         {/* ── Form rows ──────────────────────────────────────────────────────── */}
         <View style={styles.form}>
+          {/* Email + Password — only shown for email sign-up flow */}
+          {isEmailMode && (
+            <>
+              <View style={styles.emailField}>
+                <Feather name="at-sign" size={15} color={MUTED} style={{ marginRight: 10 }} />
+                <TextInput
+                  style={styles.emailInput}
+                  placeholder="Email address"
+                  placeholderTextColor={MUTED}
+                  value={emailField}
+                  onChangeText={setEmailField}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  returnKeyType="next"
+                  onSubmitEditing={() => pwRef.current?.focus()}
+                />
+              </View>
+              <View style={styles.emailField}>
+                <Feather name="lock" size={15} color={MUTED} style={{ marginRight: 10 }} />
+                <TextInput
+                  ref={pwRef}
+                  style={[styles.emailInput, { flex: 1 }]}
+                  placeholder="Password (min 6 chars)"
+                  placeholderTextColor={MUTED}
+                  value={passwordField}
+                  onChangeText={setPasswordField}
+                  secureTextEntry={!showPw}
+                  autoCapitalize="none"
+                  returnKeyType="next"
+                  onSubmitEditing={() => cfRef.current?.focus()}
+                />
+                <TouchableOpacity onPress={() => setShowPw(v => !v)} style={{ padding: 4 }}>
+                  <Feather name={showPw ? "eye-off" : "eye"} size={15} color={MUTED} />
+                </TouchableOpacity>
+              </View>
+              <View style={styles.emailField}>
+                <Feather name="lock" size={15} color={MUTED} style={{ marginRight: 10 }} />
+                <TextInput
+                  ref={cfRef}
+                  style={[styles.emailInput, { flex: 1 }]}
+                  placeholder="Confirm password"
+                  placeholderTextColor={MUTED}
+                  value={confirmField}
+                  onChangeText={setConfirmField}
+                  secureTextEntry={!showPw}
+                  autoCapitalize="none"
+                  returnKeyType="done"
+                />
+              </View>
+              {!!emailError && (
+                <View style={styles.emailErrorRow}>
+                  <Feather name="alert-circle" size={13} color="#EF4444" />
+                  <Text style={styles.emailErrorText}>{emailError}</Text>
+                </View>
+              )}
+              <View style={styles.emailDivider} />
+            </>
+          )}
+
           <ProfileRow
             label="Nickname"
             value={nickname}
@@ -829,4 +929,29 @@ const styles = StyleSheet.create({
   nicknameCancelText: { fontFamily: "Exo2_600SemiBold", fontSize: 15, color: MUTED },
   nicknameSaveBtn: { flex: 1, height: 46, borderRadius: 10, backgroundColor: BLUE, alignItems: "center", justifyContent: "center" },
   nicknameSaveText: { fontFamily: "Exo2_700Bold", fontSize: 15, color: "#fff" },
+
+  // Email-mode inline fields
+  emailField: {
+    flexDirection: "row", alignItems: "center",
+    backgroundColor: "#0A0F16",
+    borderBottomWidth: 1, borderBottomColor: BORDER,
+    paddingHorizontal: 16, height: 52,
+  },
+  emailInput: {
+    flex: 1,
+    fontFamily: "Exo2_400Regular",
+    fontSize: 15, color: FG,
+  },
+  emailErrorRow: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    paddingHorizontal: 16, paddingVertical: 10,
+    backgroundColor: "rgba(239,68,68,0.08)",
+  },
+  emailErrorText: {
+    fontFamily: "Exo2_400Regular",
+    fontSize: 12, color: "#EF4444", flex: 1,
+  },
+  emailDivider: {
+    height: 1, backgroundColor: BLUE + "30", marginHorizontal: 16, marginVertical: 4,
+  },
 });
