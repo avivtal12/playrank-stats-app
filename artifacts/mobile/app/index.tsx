@@ -1,5 +1,5 @@
 import { useAuth } from "@/context/AuthContext";
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
@@ -599,19 +599,33 @@ export default function SplashEntry() {
 
       {/* ── CTA ── */}
       <Animated.View style={[styles.cta, ctaStyle]}>
-        <TouchableOpacity style={styles.btnPrimary} activeOpacity={0.82}
-          onPress={() => {
-            if (user) router.replace("/(tabs)/");
-            else router.push("/(auth)/login");
-          }}>
-          <Feather name="user" size={19} color="#fff" />
-          <Text style={styles.btnPrimaryText}>SIGN IN</Text>
+
+        {/* Google — light button */}
+        <TouchableOpacity style={styles.btnGoogle} activeOpacity={0.82}
+          onPress={() => router.push("/(auth)/register")}>
+          <MaterialCommunityIcons name="google" size={20} color="#4285F4" />
+          <Text style={styles.btnGoogleText}>Continue with Google</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.btnSecondary} activeOpacity={0.82}
-          onPress={() => { router.push("/(auth)/register"); }}>
-          <Feather name="user-plus" size={19} color={BLUE} />
-          <Text style={styles.btnSecondaryText}>REGISTER</Text>
+        {/* Apple */}
+        <TouchableOpacity style={styles.btnDark} activeOpacity={0.82}
+          onPress={() => router.push("/(auth)/register")}>
+          <MaterialCommunityIcons name="apple" size={21} color="#fff" />
+          <Text style={styles.btnDarkText}>Continue with Apple</Text>
+        </TouchableOpacity>
+
+        {/* PlayStation */}
+        <TouchableOpacity style={styles.btnDark} activeOpacity={0.82}
+          onPress={() => router.push("/(auth)/register")}>
+          <MaterialCommunityIcons name="sony-playstation" size={20} color="#fff" />
+          <Text style={styles.btnDarkText}>Continue with PlayStation</Text>
+        </TouchableOpacity>
+
+        {/* Xbox */}
+        <TouchableOpacity style={styles.btnDark} activeOpacity={0.82}
+          onPress={() => router.push("/(auth)/register")}>
+          <MaterialCommunityIcons name="microsoft-xbox" size={20} color="#fff" />
+          <Text style={styles.btnDarkText}>Continue with Xbox</Text>
         </TouchableOpacity>
 
         <View style={styles.orRow}>
@@ -620,28 +634,20 @@ export default function SplashEntry() {
           <View style={styles.orLine} />
         </View>
 
+        {/* Sign up with Email */}
         <TouchableOpacity style={styles.btnEmail} activeOpacity={0.82}
-          onPress={() => { router.push("/(auth)/login"); }}>
-          <Feather name="mail" size={19} color="#475569" />
-          <Text style={styles.btnEmailText}>Continue with Email</Text>
+          onPress={() => router.push("/(auth)/register")}>
+          <Text style={styles.btnEmailText}>Sign up with Email</Text>
         </TouchableOpacity>
 
-        <View style={styles.footerBlock}>
-          <Text style={styles.footerText}>ALL PLATFORMS. ONE RANK.</Text>
-          <View style={styles.platforms}>
-            {[
-              { label: "PS",    c: "#0070D1" },
-              { label: "XBOX",  c: "#107C10" },
-              { label: "NSW",   c: "#E4000F" },
-              { label: "STEAM", c: "#66C0F4" },
-              { label: "PC",    c: "#94A3B8" },
-            ].map(({ label, c }) => (
-              <View key={label} style={[styles.badge, { borderColor: `${c}55` }]}>
-                <Text style={[styles.badgeText, { color: c }]}>{label}</Text>
-              </View>
-            ))}
-          </View>
+        {/* Already have account */}
+        <View style={styles.signinRow}>
+          <Text style={styles.signinText}>Already have an account? </Text>
+          <TouchableOpacity onPress={() => router.push("/(auth)/login")} activeOpacity={0.7}>
+            <Text style={styles.signinLink}>Log in</Text>
+          </TouchableOpacity>
         </View>
+
       </Animated.View>
     </View>
   );
@@ -725,53 +731,57 @@ const styles = StyleSheet.create({
   },
   cta: {
     width: "100%",
-    paddingHorizontal: 24,
+    paddingHorizontal: 22,
+    gap: 10,
+    alignItems: "center",
+    paddingBottom: 4,
+  },
+
+  // Google — white/light button
+  btnGoogle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 12,
-    alignItems: "center",
-  },
-  btnPrimary: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    height: 56,
-    width: "100%",
-    borderRadius: 14,
-    backgroundColor: BLUE,
-    shadowColor: BLUE,
-    shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 22,
-    shadowOpacity: 0.55,
-  },
-  btnPrimaryText: {
-    fontFamily: "Exo2_700Bold",
-    color: "#fff",
-    fontSize: 16,
-    letterSpacing: 2.5,
-  },
-  btnSecondary: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
     height: 52,
     width: "100%",
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: BLUE,
-    backgroundColor: "transparent",
+    borderRadius: 12,
+    backgroundColor: "#F1F5F9",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
   },
-  btnSecondaryText: {
-    fontFamily: "Exo2_700Bold",
-    color: BLUE,
+  btnGoogleText: {
+    fontFamily: "Exo2_600SemiBold",
+    color: "#0F172A",
     fontSize: 15,
-    letterSpacing: 2.5,
   },
+
+  // Dark platform buttons (Apple, PlayStation, Xbox)
+  btnDark: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    height: 52,
+    width: "100%",
+    borderRadius: 12,
+    backgroundColor: "#161B22",
+    borderWidth: 1,
+    borderColor: "#1E293B",
+  },
+  btnDarkText: {
+    fontFamily: "Exo2_600SemiBold",
+    color: "#F1F5F9",
+    fontSize: 15,
+  },
+
+  // OR divider
   orRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     width: "100%",
+    marginVertical: 2,
   },
   orLine: { flex: 1, height: 1, backgroundColor: "#1E293B" },
   orText: {
@@ -779,47 +789,40 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#475569",
   },
+
+  // Sign up with Email — outlined
   btnEmail: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
-    height: 48,
+    height: 52,
     width: "100%",
-    borderRadius: 14,
-    backgroundColor: "#0D1F33",
-    borderWidth: 1,
-    borderColor: "#1E293B",
+    borderRadius: 12,
+    backgroundColor: "transparent",
+    borderWidth: 1.5,
+    borderColor: "#1E3A5F",
   },
   btnEmailText: {
     fontFamily: "Exo2_600SemiBold",
     color: "#94A3B8",
-    fontSize: 14,
+    fontSize: 15,
   },
-  footerBlock: {
-    alignItems: "center",
-    gap: 10,
-    marginTop: 4,
-  },
-  footerText: {
-    fontFamily: "Exo2_600SemiBold",
-    fontSize: 10,
-    color: "#334155",
-    letterSpacing: 2.5,
-  },
-  platforms: {
+
+  // Already have account row
+  signinRow: {
     flexDirection: "row",
-    gap: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 2,
   },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 5,
-    borderWidth: 1,
+  signinText: {
+    fontFamily: "Exo2_400Regular",
+    fontSize: 13,
+    color: "#4B5563",
   },
-  badgeText: {
-    fontFamily: "Exo2_700Bold",
-    fontSize: 9,
-    letterSpacing: 0.5,
+  signinLink: {
+    fontFamily: "Exo2_600SemiBold",
+    fontSize: 13,
+    color: BLUE,
   },
 });
