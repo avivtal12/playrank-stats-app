@@ -261,15 +261,12 @@ function TeamPickerModal({
               >
                 <View style={pStyles.sheetItemLeft}>
                   <View style={{
-                    width: 52, height: 44,
+                    width: 48, height: 48,
                     alignItems: "center", justifyContent: "center",
-                    borderRadius: 10,
-                    backgroundColor: "#fff",
-                    overflow: "hidden",
                   }}>
                     <Image
                       source={LEAGUE_LOGOS[lg.label]}
-                      style={{ width: 48, height: 40 }}
+                      style={{ width: 48, height: 48 }}
                       resizeMode="contain"
                     />
                   </View>
