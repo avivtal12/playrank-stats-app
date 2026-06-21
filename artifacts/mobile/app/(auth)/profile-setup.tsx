@@ -832,8 +832,12 @@ export default function ProfileSetupScreen() {
             value={favoriteTeam}
             onPress={() => setPicker("team")}
             prefix={teamObj ? (
-              <View style={[styles.rowIcon, { backgroundColor: teamObj.colors[0] + "22" }]}>
-                <Text style={{ fontSize: 14 }}>{teamObj.icon}</Text>
+              <View style={[styles.rowIcon, { backgroundColor: teamObj.colors[0] + "33" }]}>
+                {teamObj.logo ? (
+                  <Image source={teamObj.logo} style={{ width: 22, height: 22 }} resizeMode="contain" />
+                ) : (
+                  <Text style={{ fontSize: 14 }}>{teamObj.icon}</Text>
+                )}
               </View>
             ) : undefined}
           />
