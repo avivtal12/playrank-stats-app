@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Animated,
   Image,
+  type ImageSourcePropType,
   Modal,
   Platform as RNPlatform,
   ScrollView,
@@ -30,6 +31,14 @@ const BLUE    = "#2563EB";
 // ─── Data ─────────────────────────────────────────────────────────────────────
 type TeamEntry = { label: string; colors: [string,string]; icon: string };
 type League = { label: string; badge: string; color: string; teams: TeamEntry[] };
+
+const LEAGUE_LOGOS: Record<string, ImageSourcePropType> = {
+  "Premier League": require("../../../assets/images/league_premier.png"),
+  "LaLiga":         require("../../../assets/images/league_laliga.png"),
+  "Bundesliga":     require("../../../assets/images/league_bundesliga.png"),
+  "Serie A":        require("../../../assets/images/league_serie_a.png"),
+  "Ligat Ha'al":    require("../../../assets/images/league_ligat.png"),
+};
 
 const LEAGUES: League[] = [
   {
@@ -251,8 +260,18 @@ function TeamPickerModal({
                 onPress={() => { Haptics.selectionAsync(); setLeagueIdx(i); }}
               >
                 <View style={pStyles.sheetItemLeft}>
-                  <View style={[pStyles.itemDot, { backgroundColor: lg.color + "33" }]}>
-                    <Text style={{ fontSize: 18 }}>{lg.badge}</Text>
+                  <View style={{
+                    width: 48, height: 40,
+                    alignItems: "center", justifyContent: "center",
+                    borderRadius: 8,
+                    backgroundColor: lg.color + "18",
+                    overflow: "hidden",
+                  }}>
+                    <Image
+                      source={LEAGUE_LOGOS[lg.label]}
+                      style={{ width: 40, height: 34 }}
+                      resizeMode="contain"
+                    />
                   </View>
                   <Text style={pStyles.sheetItemLabel}>{lg.label}</Text>
                 </View>
