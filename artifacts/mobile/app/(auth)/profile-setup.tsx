@@ -55,7 +55,7 @@ const LEAGUES: League[] = [
       { label: "Everton",               colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/everton.png") },
       { label: "Fulham",                colors: ["#F1F5F9", "#1F2937"], icon: "⚽", logo: require("../../assets/images/teams/fulham.png") },
       { label: "Liverpool",             colors: ["#DC2626", "#B91C1C"], icon: "⚽" },
-      { label: "Manchester City",       colors: ["#60A5FA", "#1D4ED8"], icon: "⚽" },
+      { label: "Manchester City",       colors: ["#60A5FA", "#1D4ED8"], icon: "⚽", logo: require("../../assets/images/teams/man_city.png") },
       { label: "Manchester United",     colors: ["#DC2626", "#FBBF24"], icon: "⚽", logo: require("../../assets/images/teams/man_united.png") },
       { label: "Newcastle United",      colors: ["#1F2937", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/newcastle.png") },
       { label: "Nottingham Forest",     colors: ["#DC2626", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/nottingham_forest.png") },
