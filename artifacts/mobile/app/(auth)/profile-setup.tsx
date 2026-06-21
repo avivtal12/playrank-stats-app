@@ -166,18 +166,18 @@ const LEAGUES: League[] = [
 const ALL_TEAMS = LEAGUES.flatMap((l) => l.teams);
 
 const GAMES = [
-  { label: "FC25",      icon: "⚽", color: "#16A34A" },
-  { label: "FC26",      icon: "⚽", color: "#15803D" },
-  { label: "FC27",      icon: "⚽", color: "#166534" },
-  { label: "PES2021",   icon: "⚽", color: "#2563EB" },
-  { label: "EFOOTBALL", icon: "⚽", color: "#1D4ED8" },
-  { label: "NBA 2K24",  icon: "🏀", color: "#C2410C" },
-  { label: "NBA 2K25",  icon: "🏀", color: "#EA580C" },
-  { label: "NBA 2K26",  icon: "🏀", color: "#F97316" },
-  { label: "NBA 2K27",  icon: "🏀", color: "#FB923C" },
-  { label: "NFL 25",    icon: "🏈", color: "#15803D" },
-  { label: "NFL 26",    icon: "🏈", color: "#166534" },
-  { label: "NFL 27",    icon: "🏈", color: "#14532D" },
+  { label: "FC25",      icon: "⚽", color: "#16A34A", logo: require("../../assets/images/games/fc25.png") },
+  { label: "FC26",      icon: "⚽", color: "#15803D", logo: require("../../assets/images/games/fc26.png") },
+  { label: "FC27",      icon: "⚽", color: "#166534", logo: require("../../assets/images/games/fc27.png") },
+  { label: "PES2021",   icon: "⚽", color: "#2563EB", logo: require("../../assets/images/games/pes2021.png") },
+  { label: "EFOOTBALL", icon: "⚽", color: "#1D4ED8", logo: require("../../assets/images/games/efootball.png") },
+  { label: "NBA 2K24",  icon: "🏀", color: "#C2410C", logo: require("../../assets/images/games/nba_2k25.png") },
+  { label: "NBA 2K25",  icon: "🏀", color: "#EA580C", logo: require("../../assets/images/games/nba_2k25.png") },
+  { label: "NBA 2K26",  icon: "🏀", color: "#F97316", logo: require("../../assets/images/games/nba_2k26.png") },
+  { label: "NBA 2K27",  icon: "🏀", color: "#FB923C", logo: require("../../assets/images/games/nba_2k27.png") },
+  { label: "NFL 25",    icon: "🏈", color: "#15803D", logo: require("../../assets/images/games/nfl.png") },
+  { label: "NFL 26",    icon: "🏈", color: "#166534", logo: require("../../assets/images/games/nfl.png") },
+  { label: "NFL 27",    icon: "🏈", color: "#14532D", logo: require("../../assets/images/games/nfl.png") },
 ];
 
 const COUNTRIES = [
@@ -345,7 +345,7 @@ function TeamPickerModal({
 }
 
 // ─── Picker modal ─────────────────────────────────────────────────────────────
-type PickerItem = { label: string; icon?: string; flag?: string; color?: string; colors?: [string,string] };
+type PickerItem = { label: string; icon?: string; flag?: string; color?: string; colors?: [string,string]; logo?: ReturnType<typeof require> };
 type PickerType = "team" | "game" | "country" | "platform" | null;
 
 function PickerModal({
@@ -382,6 +382,10 @@ function PickerModal({
                 <View style={pStyles.sheetItemLeft}>
                   {item.flag ? (
                     <Text style={pStyles.flagEmoji}>{item.flag}</Text>
+                  ) : item.logo ? (
+                    <View style={[pStyles.iconBadge, { backgroundColor: dotColor + "15" }]}>
+                      <Image source={item.logo} style={{ width: 36, height: 20 }} resizeMode="contain" />
+                    </View>
                   ) : item.icon && PLATFORMS.find(p => p.label === item.label) ? (
                     <View style={[pStyles.iconBadge, { backgroundColor: dotColor + "22" }]}>
                       <MaterialCommunityIcons
@@ -850,7 +854,11 @@ export default function ProfileSetupScreen() {
             onPress={() => setPicker("game")}
             prefix={gameObj ? (
               <View style={[styles.rowIcon, { backgroundColor: gameObj.color + "22" }]}>
-                <Text style={{ fontSize: 14 }}>{gameObj.icon}</Text>
+                {gameObj.logo ? (
+                  <Image source={gameObj.logo} style={{ width: 28, height: 16 }} resizeMode="contain" />
+                ) : (
+                  <Text style={{ fontSize: 14 }}>{gameObj.icon}</Text>
+                )}
               </View>
             ) : undefined}
           />
