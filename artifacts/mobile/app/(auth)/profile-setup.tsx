@@ -753,7 +753,11 @@ export default function ProfileSetupScreen() {
           {/* Team badge overlay (bottom-left when photo is set) */}
           {teamObj && avatar && !removingBg && (
             <View style={[styles.heroTeamBadge, { backgroundColor: ringColors[0] + "EE" }]}>
-              <Text style={styles.heroTeamBadgeIcon}>{teamObj.icon}</Text>
+              {teamObj.logo ? (
+                <Image source={teamObj.logo} style={styles.heroTeamBadgeLogo} resizeMode="contain" />
+              ) : (
+                <Text style={styles.heroTeamBadgeIcon}>{teamObj.icon}</Text>
+              )}
               <Text style={styles.heroTeamBadgeText}>{teamObj.label}</Text>
             </View>
           )}
@@ -1107,6 +1111,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   heroTeamBadgeIcon: { fontSize: 13 },
+  heroTeamBadgeLogo: { width: 20, height: 20 },
   heroTeamBadgeText: {
     fontFamily: "Exo2_700Bold", fontSize: 12, color: "#fff",
   },
