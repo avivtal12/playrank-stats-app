@@ -7,6 +7,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   Image,
   type ImageSourcePropType,
@@ -509,13 +510,19 @@ export default function ProfileSetupScreen() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ imageBase64: base64Data, teamName: team }),
         });
-        const data = await res.json() as { imageUrl?: string; error?: string };
+        const data = await res.json() as { imageUrl?: string; error?: string; warning?: string };
         if (data.imageUrl) {
           setAvatar(data.imageUrl);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          if (data.warning === "background_removal_unavailable") {
+            Alert.alert("Photo saved", "Background removal is temporarily unavailable — your original photo was saved.");
+          } else {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          }
+        } else {
+          Alert.alert("Upload failed", "Could not process photo. Please try again.");
         }
       } catch {
-        // keep current on failure
+        Alert.alert("Upload failed", "Could not reach the server. Check your connection.");
       } finally {
         setApplyingJersey(false);
       }
@@ -528,13 +535,19 @@ export default function ProfileSetupScreen() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ imageBase64: base64Data }),
         });
-        const data = await res.json() as { imageUrl?: string; error?: string };
+        const data = await res.json() as { imageUrl?: string; error?: string; warning?: string };
         if (data.imageUrl) {
           setAvatar(data.imageUrl);
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          if (data.warning === "background_removal_unavailable") {
+            Alert.alert("Photo saved", "Background removal is temporarily unavailable — your original photo was saved.");
+          } else {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          }
+        } else {
+          Alert.alert("Upload failed", "Could not process photo. Please try again.");
         }
       } catch {
-        // keep original on failure
+        Alert.alert("Upload failed", "Could not reach the server. Check your connection.");
       } finally {
         setRemovingBg(false);
       }

@@ -103,15 +103,22 @@ router.post("/jersey-apply", async (req: Request, res: Response) => {
 
     if (!bgRes.ok) {
       const txt = await bgRes.text();
-      req.log.error({ status: bgRes.status, body: txt }, "bg-remove error");
-      res.status(502).json({ error: "Background removal failed" });
+      req.log.warn({ status: bgRes.status, body: txt }, "bg-remove failed — returning original photo");
+      res.json({
+        imageUrl: `data:image/jpeg;base64,${imageBase64}`,
+        warning: "background_removal_unavailable",
+      });
       return;
     }
 
     const bgData = (await bgRes.json()) as { image?: { url: string } };
     const transparentUrl = bgData.image?.url;
     if (!transparentUrl) {
-      res.status(502).json({ error: "No transparent image returned" });
+      req.log.warn("No transparent URL returned — returning original photo");
+      res.json({
+        imageUrl: `data:image/jpeg;base64,${imageBase64}`,
+        warning: "background_removal_unavailable",
+      });
       return;
     }
 
