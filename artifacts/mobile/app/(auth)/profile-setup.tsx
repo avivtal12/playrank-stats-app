@@ -166,19 +166,11 @@ const LEAGUES: League[] = [
 const ALL_TEAMS = LEAGUES.flatMap((l) => l.teams);
 
 const GAMES = [
-  { label: "EA FC 25",          icon: "🎮", color: "#16A34A" },
-  { label: "EA FC 24",          icon: "🎮", color: "#16A34A" },
-  { label: "Rocket League",     icon: "🎮", color: "#2563EB" },
-  { label: "Call of Duty",      icon: "🎮", color: "#374151" },
-  { label: "Valorant",          icon: "🎮", color: "#DC2626" },
-  { label: "Fortnite",          icon: "🎮", color: "#7C3AED" },
-  { label: "Apex Legends",      icon: "🎮", color: "#EF4444" },
-  { label: "NBA 2K25",          icon: "🎮", color: "#FBBF24" },
-  { label: "Street Fighter 6",  icon: "🎮", color: "#DC2626" },
-  { label: "Counter-Strike 2",  icon: "🎮", color: "#F59E0B" },
-  { label: "League of Legends", icon: "🎮", color: "#D97706" },
-  { label: "Overwatch 2",       icon: "🎮", color: "#F97316" },
-  { label: "Tekken 8",          icon: "🎮", color: "#7C3AED" },
+  { label: "FC25",      icon: "⚽", color: "#16A34A" },
+  { label: "FC26",      icon: "⚽", color: "#15803D" },
+  { label: "FC27",      icon: "⚽", color: "#166534" },
+  { label: "PES2021",   icon: "⚽", color: "#2563EB" },
+  { label: "EFOOTBALL", icon: "⚽", color: "#1D4ED8" },
 ];
 
 const COUNTRIES = [
@@ -631,7 +623,7 @@ export default function ProfileSetupScreen() {
         email: e,
         password: p,
         platform: (platform || "PC") as Platform,
-        favoriteGame: favoriteGame || "EA FC 25",
+        favoriteGame: favoriteGame || "FC25",
       });
       if (!result.success) {
         setSaving(false);
