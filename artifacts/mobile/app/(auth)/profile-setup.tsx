@@ -29,7 +29,7 @@ const FG      = "#E2E8F0";
 const BLUE    = "#2563EB";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
-type TeamEntry = { label: string; colors: [string,string]; icon: string };
+type TeamEntry = { label: string; colors: [string,string]; icon: string; logo?: ImageSourcePropType };
 type League = { label: string; badge: string; color: string; teams: TeamEntry[] };
 
 const LEAGUE_LOGOS: Record<string, ImageSourcePropType> = {
@@ -44,25 +44,25 @@ const LEAGUES: League[] = [
   {
     label: "Premier League", badge: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", color: "#3D0072",
     teams: [
-      { label: "Arsenal",               colors: ["#EF4444", "#F1F5F9"], icon: "⚽" },
-      { label: "Aston Villa",           colors: ["#7C1E3F", "#2563EB"], icon: "⚽" },
-      { label: "Bournemouth",           colors: ["#DC2626", "#1F2937"], icon: "⚽" },
-      { label: "Brentford",             colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
-      { label: "Brighton & Hove Albion",colors: ["#2563EB", "#F1F5F9"], icon: "⚽" },
-      { label: "Burnley",               colors: ["#7C1E3F", "#60A5FA"], icon: "⚽" },
-      { label: "Chelsea",               colors: ["#1E40AF", "#60A5FA"], icon: "⚽" },
-      { label: "Crystal Palace",        colors: ["#DC2626", "#1D4ED8"], icon: "⚽" },
-      { label: "Everton",               colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽" },
-      { label: "Fulham",                colors: ["#F1F5F9", "#1F2937"], icon: "⚽" },
+      { label: "Arsenal",               colors: ["#EF4444", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/arsenal.png") },
+      { label: "Aston Villa",           colors: ["#7C1E3F", "#2563EB"], icon: "⚽", logo: require("../../assets/images/teams/aston_villa.png") },
+      { label: "Bournemouth",           colors: ["#DC2626", "#1F2937"], icon: "⚽", logo: require("../../assets/images/teams/bournemouth.png") },
+      { label: "Brentford",             colors: ["#DC2626", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/brentford.png") },
+      { label: "Brighton & Hove Albion",colors: ["#2563EB", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/brighton.png") },
+      { label: "Burnley",               colors: ["#7C1E3F", "#60A5FA"], icon: "⚽", logo: require("../../assets/images/teams/burnley.png") },
+      { label: "Chelsea",               colors: ["#1E40AF", "#60A5FA"], icon: "⚽", logo: require("../../assets/images/teams/chelsea.png") },
+      { label: "Crystal Palace",        colors: ["#DC2626", "#1D4ED8"], icon: "⚽", logo: require("../../assets/images/teams/crystal_palace.png") },
+      { label: "Everton",               colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/everton.png") },
+      { label: "Fulham",                colors: ["#F1F5F9", "#1F2937"], icon: "⚽", logo: require("../../assets/images/teams/fulham.png") },
       { label: "Liverpool",             colors: ["#DC2626", "#B91C1C"], icon: "⚽" },
       { label: "Manchester City",       colors: ["#60A5FA", "#1D4ED8"], icon: "⚽" },
-      { label: "Manchester United",     colors: ["#DC2626", "#FBBF24"], icon: "⚽" },
-      { label: "Newcastle United",      colors: ["#1F2937", "#F1F5F9"], icon: "⚽" },
-      { label: "Nottingham Forest",     colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Manchester United",     colors: ["#DC2626", "#FBBF24"], icon: "⚽", logo: require("../../assets/images/teams/man_united.png") },
+      { label: "Newcastle United",      colors: ["#1F2937", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/newcastle.png") },
+      { label: "Nottingham Forest",     colors: ["#DC2626", "#F1F5F9"], icon: "⚽", logo: require("../../assets/images/teams/nottingham_forest.png") },
       { label: "Sunderland",            colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
-      { label: "Tottenham Hotspur",     colors: ["#F1F5F9", "#1E3A8A"], icon: "⚽" },
-      { label: "West Ham United",       colors: ["#7C1E3F", "#60A5FA"], icon: "⚽" },
-      { label: "Wolverhampton",         colors: ["#FBBF24", "#1F2937"], icon: "⚽" },
+      { label: "Tottenham Hotspur",     colors: ["#F1F5F9", "#1E3A8A"], icon: "⚽", logo: require("../../assets/images/teams/tottenham.png") },
+      { label: "West Ham United",       colors: ["#7C1E3F", "#60A5FA"], icon: "⚽", logo: require("../../assets/images/teams/west_ham.png") },
+      { label: "Wolverhampton",         colors: ["#FBBF24", "#1F2937"], icon: "⚽", logo: require("../../assets/images/teams/wolves.png") },
       { label: "Leeds United",          colors: ["#F1F5F9", "#1D4ED8"], icon: "⚽" },
     ],
   },
@@ -299,13 +299,35 @@ function TeamPickerModal({
                   }}
                 >
                   <View style={pStyles.sheetItemLeft}>
-                    <View style={[pStyles.itemDot, { backgroundColor: team.colors[0] + "33" }]}>
+                    {team.logo ? (
                       <View style={{
-                        width: 18, height: 18, borderRadius: 9,
-                        backgroundColor: team.colors[0],
-                        borderWidth: 2, borderColor: team.colors[1],
-                      }} />
-                    </View>
+                        width: 44, height: 44,
+                        borderRadius: 10,
+                        backgroundColor: "#FFFFFF",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        shadowColor: "#000",
+                        shadowOffset: { width: 0, height: 1 },
+                        shadowOpacity: 0.10,
+                        shadowRadius: 3,
+                        elevation: 2,
+                        flexShrink: 0,
+                      }}>
+                        <Image
+                          source={team.logo}
+                          style={{ width: 34, height: 34 }}
+                          resizeMode="contain"
+                        />
+                      </View>
+                    ) : (
+                      <View style={[pStyles.itemDot, { backgroundColor: team.colors[0] + "33" }]}>
+                        <View style={{
+                          width: 18, height: 18, borderRadius: 9,
+                          backgroundColor: team.colors[0],
+                          borderWidth: 2, borderColor: team.colors[1],
+                        }} />
+                      </View>
+                    )}
                     <Text style={[pStyles.sheetItemLabel, isSelected && { color: BLUE }]}>
                       {team.label}
                     </Text>
