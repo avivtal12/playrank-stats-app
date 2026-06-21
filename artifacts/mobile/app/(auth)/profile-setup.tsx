@@ -215,7 +215,8 @@ export default function ProfileSetupScreen() {
   // ── First-time-only guard ─────────────────────────────────────────────────
   useEffect(() => {
     if (user?.profileComplete) {
-      router.replace("/(tabs)/");
+      const t = setTimeout(() => router.replace("/(tabs)/"), 50);
+      return () => clearTimeout(t);
     }
   }, []);
 
@@ -262,6 +263,8 @@ export default function ProfileSetupScreen() {
 
   const pickFromLibrary = async () => {
     setPhotoSourceModal(false);
+    // Wait for the slide-out animation to fully finish before opening native picker
+    await new Promise<void>((r) => setTimeout(r, 400));
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) return;
     setLoadingPhoto(true);
@@ -282,6 +285,8 @@ export default function ProfileSetupScreen() {
 
   const pickFromCamera = async () => {
     setPhotoSourceModal(false);
+    // Wait for the slide-out animation to fully finish before opening native picker
+    await new Promise<void>((r) => setTimeout(r, 400));
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) return;
     setLoadingPhoto(true);
