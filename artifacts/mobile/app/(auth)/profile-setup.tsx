@@ -28,28 +28,132 @@ const FG      = "#E2E8F0";
 const BLUE    = "#2563EB";
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
-const TEAMS = [
-  { label: "Real Madrid",           colors: ["#FBBF24", "#F5F5F5"] as [string,string], icon: "⚽" },
-  { label: "Barcelona",             colors: ["#1D4ED8", "#DC2626"] as [string,string], icon: "⚽" },
-  { label: "Manchester City",       colors: ["#60A5FA", "#1D4ED8"] as [string,string], icon: "⚽" },
-  { label: "Liverpool",             colors: ["#DC2626", "#B91C1C"] as [string,string], icon: "⚽" },
-  { label: "Bayern Munich",         colors: ["#EF4444", "#DC2626"] as [string,string], icon: "⚽" },
-  { label: "PSG",                   colors: ["#1E3A8A", "#DC2626"] as [string,string], icon: "⚽" },
-  { label: "Arsenal",               colors: ["#B91C1C", "#EF4444"] as [string,string], icon: "⚽" },
-  { label: "Juventus",              colors: ["#F1F5F9", "#1F2937"] as [string,string], icon: "⚽" },
-  { label: "Inter Milan",           colors: ["#1D4ED8", "#1F2937"] as [string,string], icon: "⚽" },
-  { label: "Chelsea",               colors: ["#1E40AF", "#60A5FA"] as [string,string], icon: "⚽" },
-  { label: "Atletico Madrid",       colors: ["#991B1B", "#FBBF24"] as [string,string], icon: "⚽" },
-  { label: "Tottenham",             colors: ["#F1F5F9", "#1D4ED8"] as [string,string], icon: "⚽" },
-  { label: "Maccabi Tel Aviv",      colors: ["#FBBF24", "#15803D"] as [string,string], icon: "⚽" },
-  { label: "Hapoel Tel Aviv",       colors: ["#DC2626", "#1F2937"] as [string,string], icon: "⚽" },
-  { label: "Beitar Jerusalem",      colors: ["#FBBF24", "#F5F5F5"] as [string,string], icon: "⚽" },
-  { label: "Los Angeles Lakers",    colors: ["#FBBF24", "#7C3AED"] as [string,string], icon: "🏀" },
-  { label: "Golden State Warriors", colors: ["#D97706", "#1D4ED8"] as [string,string], icon: "🏀" },
-  { label: "Chicago Bulls",         colors: ["#DC2626", "#1F2937"] as [string,string], icon: "🏀" },
-  { label: "Miami Heat",            colors: ["#B91C1C", "#D97706"] as [string,string], icon: "🏀" },
-  { label: "Boston Celtics",        colors: ["#15803D", "#F1F5F9"] as [string,string], icon: "🏀" },
+type TeamEntry = { label: string; colors: [string,string]; icon: string };
+type League = { label: string; badge: string; color: string; teams: TeamEntry[] };
+
+const LEAGUES: League[] = [
+  {
+    label: "Premier League", badge: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", color: "#3D0072",
+    teams: [
+      { label: "Arsenal",               colors: ["#EF4444", "#F1F5F9"], icon: "⚽" },
+      { label: "Aston Villa",           colors: ["#7C1E3F", "#2563EB"], icon: "⚽" },
+      { label: "Bournemouth",           colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "Brentford",             colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Brighton & Hove Albion",colors: ["#2563EB", "#F1F5F9"], icon: "⚽" },
+      { label: "Burnley",               colors: ["#7C1E3F", "#60A5FA"], icon: "⚽" },
+      { label: "Chelsea",               colors: ["#1E40AF", "#60A5FA"], icon: "⚽" },
+      { label: "Crystal Palace",        colors: ["#DC2626", "#1D4ED8"], icon: "⚽" },
+      { label: "Everton",               colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽" },
+      { label: "Fulham",                colors: ["#F1F5F9", "#1F2937"], icon: "⚽" },
+      { label: "Liverpool",             colors: ["#DC2626", "#B91C1C"], icon: "⚽" },
+      { label: "Manchester City",       colors: ["#60A5FA", "#1D4ED8"], icon: "⚽" },
+      { label: "Manchester United",     colors: ["#DC2626", "#FBBF24"], icon: "⚽" },
+      { label: "Newcastle United",      colors: ["#1F2937", "#F1F5F9"], icon: "⚽" },
+      { label: "Nottingham Forest",     colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Sunderland",            colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Tottenham Hotspur",     colors: ["#F1F5F9", "#1E3A8A"], icon: "⚽" },
+      { label: "West Ham United",       colors: ["#7C1E3F", "#60A5FA"], icon: "⚽" },
+      { label: "Wolverhampton",         colors: ["#FBBF24", "#1F2937"], icon: "⚽" },
+      { label: "Leeds United",          colors: ["#F1F5F9", "#1D4ED8"], icon: "⚽" },
+    ],
+  },
+  {
+    label: "LaLiga", badge: "🇪🇸", color: "#EF4444",
+    teams: [
+      { label: "Real Madrid",    colors: ["#F1F5F9", "#FBBF24"], icon: "⚽" },
+      { label: "Barcelona",      colors: ["#1D4ED8", "#DC2626"], icon: "⚽" },
+      { label: "Atlético Madrid",colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Sevilla",        colors: ["#F1F5F9", "#DC2626"], icon: "⚽" },
+      { label: "Valencia",       colors: ["#F1F5F9", "#1F2937"], icon: "⚽" },
+      { label: "Villarreal",     colors: ["#FBBF24", "#1F2937"], icon: "⚽" },
+      { label: "Real Sociedad",  colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽" },
+      { label: "Athletic Bilbao",colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Real Betis",     colors: ["#15803D", "#F1F5F9"], icon: "⚽" },
+      { label: "Girona",         colors: ["#DC2626", "#15803D"], icon: "⚽" },
+      { label: "Osasuna",        colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "Getafe",         colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽" },
+      { label: "Mallorca",       colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "Celta Vigo",     colors: ["#60A5FA", "#F1F5F9"], icon: "⚽" },
+      { label: "Alavés",         colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽" },
+      { label: "Rayo Vallecano", colors: ["#F1F5F9", "#DC2626"], icon: "⚽" },
+      { label: "Espanyol",       colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽" },
+      { label: "Levante",        colors: ["#1D4ED8", "#DC2626"], icon: "⚽" },
+      { label: "Elche",          colors: ["#15803D", "#F1F5F9"], icon: "⚽" },
+      { label: "Real Oviedo",    colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽" },
+    ],
+  },
+  {
+    label: "Bundesliga", badge: "🇩🇪", color: "#D40000",
+    teams: [
+      { label: "Bayern München",      colors: ["#EF4444", "#F1F5F9"], icon: "⚽" },
+      { label: "Borussia Dortmund",   colors: ["#FBBF24", "#1F2937"], icon: "⚽" },
+      { label: "Bayer Leverkusen",    colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "RB Leipzig",          colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "VfB Stuttgart",       colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Eintracht Frankfurt", colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "SC Freiburg",         colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "VfL Wolfsburg",       colors: ["#15803D", "#F1F5F9"], icon: "⚽" },
+      { label: "1. FSV Mainz 05",     colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Borussia M'gladbach", colors: ["#F1F5F9", "#15803D"], icon: "⚽" },
+      { label: "1. FC Union Berlin",  colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "FC Augsburg",         colors: ["#DC2626", "#15803D"], icon: "⚽" },
+      { label: "TSG Hoffenheim",      colors: ["#1D4ED8", "#60A5FA"], icon: "⚽" },
+      { label: "Werder Bremen",       colors: ["#15803D", "#F1F5F9"], icon: "⚽" },
+      { label: "FC St. Pauli",        colors: ["#92400E", "#F1F5F9"], icon: "⚽" },
+      { label: "1. FC Köln",          colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Hamburger SV",        colors: ["#1D4ED8", "#DC2626"], icon: "⚽" },
+      { label: "1. FC Heidenheim",    colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "SV Darmstadt 98",     colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽" },
+      { label: "Holstein Kiel",       colors: ["#1D4ED8", "#DC2626"], icon: "⚽" },
+    ],
+  },
+  {
+    label: "Serie A", badge: "🇮🇹", color: "#1D4ED8",
+    teams: [
+      { label: "Juventus",    colors: ["#1F2937", "#F1F5F9"], icon: "⚽" },
+      { label: "Inter",       colors: ["#1D4ED8", "#1F2937"], icon: "⚽" },
+      { label: "AC Milan",    colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "Napoli",      colors: ["#60A5FA", "#F1F5F9"], icon: "⚽" },
+      { label: "AS Roma",     colors: ["#DC2626", "#FBBF24"], icon: "⚽" },
+      { label: "Lazio",       colors: ["#60A5FA", "#F1F5F9"], icon: "⚽" },
+      { label: "Atalanta",    colors: ["#1D4ED8", "#1F2937"], icon: "⚽" },
+      { label: "Fiorentina",  colors: ["#7C3AED", "#F1F5F9"], icon: "⚽" },
+      { label: "Bologna",     colors: ["#DC2626", "#1D4ED8"], icon: "⚽" },
+      { label: "Torino",      colors: ["#7C1E3F", "#F1F5F9"], icon: "⚽" },
+      { label: "Genoa",       colors: ["#DC2626", "#1D4ED8"], icon: "⚽" },
+      { label: "Udinese",     colors: ["#1F2937", "#F1F5F9"], icon: "⚽" },
+      { label: "Cagliari",    colors: ["#DC2626", "#1D4ED8"], icon: "⚽" },
+      { label: "Parma",       colors: ["#FBBF24", "#1D4ED8"], icon: "⚽" },
+      { label: "Como",        colors: ["#1D4ED8", "#F1F5F9"], icon: "⚽" },
+      { label: "Lecce",       colors: ["#DC2626", "#FBBF24"], icon: "⚽" },
+      { label: "Verona",      colors: ["#1D4ED8", "#FBBF24"], icon: "⚽" },
+      { label: "Sassuolo",    colors: ["#15803D", "#1F2937"], icon: "⚽" },
+      { label: "Pisa",        colors: ["#1F2937", "#DC2626"], icon: "⚽" },
+      { label: "Cremonese",   colors: ["#DC2626", "#9CA3AF"], icon: "⚽" },
+    ],
+  },
+  {
+    label: "Ligat Ha'al", badge: "🇮🇱", color: "#2563EB",
+    teams: [
+      { label: "Maccabi Tel Aviv",    colors: ["#FBBF24", "#1D4ED8"], icon: "⚽" },
+      { label: "Maccabi Haifa",       colors: ["#15803D", "#F1F5F9"], icon: "⚽" },
+      { label: "Hapoel Beer Sheva",   colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Beitar Jerusalem",    colors: ["#FBBF24", "#1F2937"], icon: "⚽" },
+      { label: "Hapoel Haifa",        colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Maccabi Netanya",     colors: ["#FBBF24", "#1D4ED8"], icon: "⚽" },
+      { label: "Bnei Sakhnin",        colors: ["#15803D", "#1F2937"], icon: "⚽" },
+      { label: "Hapoel Jerusalem",    colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "Ironi Kiryat Shmona", colors: ["#15803D", "#1F2937"], icon: "⚽" },
+      { label: "Ashdod",              colors: ["#DC2626", "#FBBF24"], icon: "⚽" },
+      { label: "Hapoel Petah Tikva",  colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Hapoel Tel Aviv",     colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+      { label: "Bnei Reineh",         colors: ["#DC2626", "#1F2937"], icon: "⚽" },
+      { label: "Hapoel Hadera",       colors: ["#DC2626", "#F1F5F9"], icon: "⚽" },
+    ],
+  },
 ];
+
+const ALL_TEAMS = LEAGUES.flatMap((l) => l.teams);
 
 const GAMES = [
   { label: "EA FC 25",          icon: "🎮", color: "#16A34A" },
@@ -99,6 +203,99 @@ const PLATFORMS = [
   { label: "Xbox One",        icon: "microsoft-xbox",    color: "#15803D" },
   { label: "Mobile",          icon: "cellphone",         color: "#9333EA" },
 ];
+
+// ─── Team picker modal (two-step: league → teams) ─────────────────────────────
+function TeamPickerModal({
+  visible, selected, onSelect, onClose,
+}: {
+  visible: boolean;
+  selected: string;
+  onSelect: (label: string) => void;
+  onClose: () => void;
+}) {
+  const [leagueIdx, setLeagueIdx] = useState<number | null>(null);
+
+  const league = leagueIdx !== null ? LEAGUES[leagueIdx] : null;
+
+  const handleClose = () => { setLeagueIdx(null); onClose(); };
+  const handleBack  = () => setLeagueIdx(null);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={leagueIdx !== null ? handleBack : handleClose}>
+      <TouchableOpacity style={pStyles.overlay} activeOpacity={1} onPress={leagueIdx !== null ? handleBack : handleClose} />
+      <View style={pStyles.sheet}>
+        <View style={pStyles.sheetHandle} />
+
+        {/* Header */}
+        <View style={pStyles.sheetHeader}>
+          {leagueIdx !== null ? (
+            <TouchableOpacity onPress={handleBack} style={{ marginRight: 8 }}>
+              <Feather name="arrow-left" size={20} color={MUTED} />
+            </TouchableOpacity>
+          ) : null}
+          <Text style={[pStyles.sheetTitle, { flex: 1 }]}>
+            {league ? league.label : "Select League"}
+          </Text>
+          <TouchableOpacity onPress={handleClose}>
+            <Feather name="x" size={20} color={MUTED} />
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+          {league === null ? (
+            /* ── Step 1: league list ── */
+            LEAGUES.map((lg, i) => (
+              <TouchableOpacity
+                key={lg.label}
+                style={pStyles.sheetItem}
+                onPress={() => { Haptics.selectionAsync(); setLeagueIdx(i); }}
+              >
+                <View style={pStyles.sheetItemLeft}>
+                  <View style={[pStyles.itemDot, { backgroundColor: lg.color + "33" }]}>
+                    <Text style={{ fontSize: 18 }}>{lg.badge}</Text>
+                  </View>
+                  <Text style={pStyles.sheetItemLabel}>{lg.label}</Text>
+                </View>
+                <Feather name="chevron-right" size={16} color={MUTED} />
+              </TouchableOpacity>
+            ))
+          ) : (
+            /* ── Step 2: teams in league ── */
+            league.teams.map((team) => {
+              const isSelected = team.label === selected;
+              return (
+                <TouchableOpacity
+                  key={team.label}
+                  style={[pStyles.sheetItem, isSelected && pStyles.sheetItemActive]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    onSelect(team.label);
+                    handleClose();
+                  }}
+                >
+                  <View style={pStyles.sheetItemLeft}>
+                    <View style={[pStyles.itemDot, { backgroundColor: team.colors[0] + "33" }]}>
+                      <View style={{
+                        width: 18, height: 18, borderRadius: 9,
+                        backgroundColor: team.colors[0],
+                        borderWidth: 2, borderColor: team.colors[1],
+                      }} />
+                    </View>
+                    <Text style={[pStyles.sheetItemLabel, isSelected && { color: BLUE }]}>
+                      {team.label}
+                    </Text>
+                  </View>
+                  {isSelected && <Feather name="check" size={16} color={BLUE} />}
+                </TouchableOpacity>
+              );
+            })
+          )}
+          <View style={{ height: 32 }} />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
 
 // ─── Picker modal ─────────────────────────────────────────────────────────────
 type PickerItem = { label: string; icon?: string; flag?: string; color?: string; colors?: [string,string] };
@@ -242,7 +439,7 @@ export default function ProfileSetupScreen() {
     }
   }, [favoriteTeam]);
 
-  const teamObj     = TEAMS.find((t) => t.label === favoriteTeam);
+  const teamObj     = ALL_TEAMS.find((t) => t.label === favoriteTeam);
   const gameObj     = GAMES.find((g) => g.label === favoriteGame);
   const countryObj  = COUNTRIES.find((c) => c.label === country);
   const platformObj = PLATFORMS.find((p) => p.label === platform);
@@ -627,16 +824,22 @@ export default function ProfileSetupScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* ── Picker modals ───────────────────────────────────────────────────── */}
-      {(["team", "game", "country", "platform"] as PickerType[]).map((type) => {
-        if (!type) return null;
+      {/* ── Team picker (two-step: league → teams) ──────────────────────────── */}
+      <TeamPickerModal
+        visible={picker === "team"}
+        selected={favoriteTeam}
+        onSelect={setFavoriteTeam}
+        onClose={() => setPicker(null)}
+      />
+
+      {/* ── Other pickers ───────────────────────────────────────────────────── */}
+      {(["game", "country", "platform"] as ("game" | "country" | "platform")[]).map((type) => {
         const cfgMap = {
-          team:     { title: "Favorite Team",  items: TEAMS     as PickerItem[], value: favoriteTeam, set: (v: string) => { setFavoriteTeam(v); } },
           game:     { title: "Favorite Game",  items: GAMES     as PickerItem[], value: favoriteGame, set: setFavoriteGame },
           country:  { title: "Country",        items: COUNTRIES as PickerItem[], value: country,      set: setCountry },
           platform: { title: "Platform",       items: PLATFORMS as PickerItem[], value: platform,     set: (v: string) => setPlatform(v) },
         };
-        const cfg = cfgMap[type];
+        const cfg = cfgMap[type]!;
         return (
           <PickerModal
             key={type}
