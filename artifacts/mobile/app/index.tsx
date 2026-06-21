@@ -5,8 +5,11 @@ import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   Dimensions,
   Image,
   Platform,
@@ -376,11 +379,47 @@ function GlowOrb({ delay, color, w, h, top }: { delay: number; color: string; w:
 export default function SplashEntry() {
   const { user, socialLogin } = useAuth();
   const [consentPlatform, setConsentPlatform] = useState<SocialPlatform | null>(null);
+  const [fbLoading, setFbLoading] = useState(false);
+
+  const API_BASE = process.env.EXPO_PUBLIC_API_BASE_URL ?? "";
 
   const handleSocialAllow = async (data: SocialData) => {
     setConsentPlatform(null);
     await socialLogin(data);
     router.replace("/(auth)/profile-setup");
+  };
+
+  const handleFacebookPress = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setFbLoading(true);
+    try {
+      const result = await WebBrowser.openAuthSessionAsync(
+        `${API_BASE}/api/auth/facebook/start`,
+        "mobile://oauth"
+      );
+      if (result.type !== "success") return;
+
+      const url   = new URL(result.url);
+      const error = url.searchParams.get("error");
+      if (error) { Alert.alert("Facebook login failed", decodeURIComponent(error)); return; }
+
+      const name   = url.searchParams.get("name")   ?? "Facebook User";
+      const email  = url.searchParams.get("email")  ?? "fb_unknown@playrank.app";
+      const avatar = url.searchParams.get("avatar") ?? undefined;
+
+      await socialLogin({
+        platform: "facebook",
+        name,
+        email,
+        nickname: name.split(" ")[0],
+        avatar: avatar || undefined,
+      });
+      router.replace("/(auth)/profile-setup");
+    } catch (err: unknown) {
+      Alert.alert("Facebook login failed", err instanceof Error ? err.message : "Login failed");
+    } finally {
+      setFbLoading(false);
+    }
   };
 
   const streamsOp = useSharedValue(1);
@@ -637,6 +676,15 @@ export default function SplashEntry() {
           <Text style={styles.btnDarkText}>Continue with Xbox</Text>
         </TouchableOpacity>
 
+        {/* Facebook */}
+        <TouchableOpacity style={[styles.btnFacebook, fbLoading && { opacity: 0.75 }]}
+          activeOpacity={0.82} onPress={handleFacebookPress} disabled={fbLoading}>
+          {fbLoading
+            ? <ActivityIndicator size="small" color="#fff" />
+            : <MaterialCommunityIcons name="facebook" size={21} color="#fff" />}
+          <Text style={styles.btnDarkText}>{fbLoading ? "Connecting…" : "Continue with Facebook"}</Text>
+        </TouchableOpacity>
+
         <View style={styles.orRow}>
           <View style={styles.orLine} />
           <Text style={styles.orText}>or</Text>
@@ -794,6 +842,16 @@ const styles = StyleSheet.create({
     fontFamily: "Exo2_600SemiBold",
     color: "#F1F5F9",
     fontSize: 15,
+  },
+  btnFacebook: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    height: 52,
+    width: "100%",
+    borderRadius: 12,
+    backgroundColor: "#1877F2",
   },
 
   // OR divider
