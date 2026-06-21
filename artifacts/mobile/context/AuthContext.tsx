@@ -22,6 +22,12 @@ export interface User {
   saves: number;
   favoriteGame: string;
   joinedAt: string;
+  // Profile setup fields
+  nickname?: string;
+  favoriteTeam?: string;
+  country?: string;
+  avatar?: string;
+  profileComplete?: boolean;
 }
 
 interface AuthContextValue {

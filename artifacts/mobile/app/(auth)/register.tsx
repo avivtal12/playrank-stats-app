@@ -52,7 +52,7 @@ export default function RegisterScreen() {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } else {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace("/(tabs)/");
+      router.replace("/(auth)/profile-setup");
     }
   };
 
