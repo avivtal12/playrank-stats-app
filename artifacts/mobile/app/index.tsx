@@ -1,9 +1,11 @@
 import { useAuth } from "@/context/AuthContext";
+import type { SocialData, SocialPlatform } from "@/context/AuthContext";
+import SocialConsentModal from "@/components/SocialConsentModal";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Dimensions,
   Image,
@@ -372,7 +374,14 @@ function GlowOrb({ delay, color, w, h, top }: { delay: number; color: string; w:
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 export default function SplashEntry() {
-  const { user } = useAuth();
+  const { user, socialLogin } = useAuth();
+  const [consentPlatform, setConsentPlatform] = useState<SocialPlatform | null>(null);
+
+  const handleSocialAllow = async (data: SocialData) => {
+    setConsentPlatform(null);
+    await socialLogin(data);
+    router.replace("/(tabs)/");
+  };
 
   const streamsOp = useSharedValue(1);
   const logoOp    = useSharedValue(0);
@@ -602,28 +611,28 @@ export default function SplashEntry() {
 
         {/* Google — light button */}
         <TouchableOpacity style={styles.btnGoogle} activeOpacity={0.82}
-          onPress={() => router.push("/(auth)/register")}>
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setConsentPlatform("google"); }}>
           <MaterialCommunityIcons name="google" size={20} color="#4285F4" />
           <Text style={styles.btnGoogleText}>Continue with Google</Text>
         </TouchableOpacity>
 
         {/* Apple */}
         <TouchableOpacity style={styles.btnDark} activeOpacity={0.82}
-          onPress={() => router.push("/(auth)/register")}>
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setConsentPlatform("apple"); }}>
           <MaterialCommunityIcons name="apple" size={21} color="#fff" />
           <Text style={styles.btnDarkText}>Continue with Apple</Text>
         </TouchableOpacity>
 
         {/* PlayStation */}
         <TouchableOpacity style={styles.btnDark} activeOpacity={0.82}
-          onPress={() => router.push("/(auth)/register")}>
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setConsentPlatform("playstation"); }}>
           <MaterialCommunityIcons name="sony-playstation" size={20} color="#fff" />
           <Text style={styles.btnDarkText}>Continue with PlayStation</Text>
         </TouchableOpacity>
 
         {/* Xbox */}
         <TouchableOpacity style={styles.btnDark} activeOpacity={0.82}
-          onPress={() => router.push("/(auth)/register")}>
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); setConsentPlatform("xbox"); }}>
           <MaterialCommunityIcons name="microsoft-xbox" size={20} color="#fff" />
           <Text style={styles.btnDarkText}>Continue with Xbox</Text>
         </TouchableOpacity>
@@ -649,6 +658,13 @@ export default function SplashEntry() {
         </View>
 
       </Animated.View>
+
+      <SocialConsentModal
+        platform={consentPlatform}
+        visible={consentPlatform !== null}
+        onAllow={handleSocialAllow}
+        onCancel={() => setConsentPlatform(null)}
+      />
     </View>
   );
 }

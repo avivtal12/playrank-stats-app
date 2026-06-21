@@ -30,11 +30,22 @@ export interface User {
   profileComplete?: boolean;
 }
 
+export type SocialPlatform = "google" | "apple" | "playstation" | "xbox";
+
+export interface SocialData {
+  platform: SocialPlatform;
+  name: string;
+  email: string;
+  nickname: string;
+  avatar?: string;
+}
+
 interface AuthContextValue {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   register: (data: RegisterData) => Promise<{ success: boolean; error?: string }>;
+  socialLogin: (data: SocialData) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (updates: Partial<User>) => Promise<void>;
 }
@@ -126,6 +137,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true };
   }, []);
 
+  const socialLogin = useCallback(async (data: SocialData) => {
+    const usersRaw = await AsyncStorage.getItem(STORAGE_USERS);
+    const users: User[] = usersRaw ? JSON.parse(usersRaw) : [];
+    const existing = users.find((u) => u.email.toLowerCase() === data.email.toLowerCase());
+    if (existing) {
+      await AsyncStorage.setItem(STORAGE_CURRENT, existing.id);
+      setUser(existing);
+      return;
+    }
+    const platformMap: Record<SocialPlatform, Platform> = {
+      google: "PC",
+      apple: "PC",
+      playstation: "PS5",
+      xbox: "Xbox Series X",
+    };
+    const newUser: User = {
+      id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
+      username: data.nickname,
+      email: data.email,
+      platform: platformMap[data.platform],
+      psr: 1000,
+      wins: 0,
+      losses: 0,
+      goals: 0,
+      assists: 0,
+      saves: 0,
+      favoriteGame: "FIFA",
+      joinedAt: new Date().toISOString(),
+      nickname: data.nickname,
+      avatar: data.avatar,
+      profileComplete: true,
+    };
+    await AsyncStorage.setItem(STORAGE_USERS, JSON.stringify([...users, newUser]));
+    await AsyncStorage.setItem(STORAGE_CURRENT, newUser.id);
+    setUser(newUser);
+  }, []);
+
   const logout = useCallback(async () => {
     await AsyncStorage.removeItem(STORAGE_CURRENT);
     setUser(null);
@@ -144,7 +192,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, socialLogin, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
