@@ -30,7 +30,7 @@ export interface User {
   profileComplete?: boolean;
 }
 
-export type SocialPlatform = "google" | "apple" | "playstation" | "xbox";
+export type SocialPlatform = "google" | "apple" | "playstation" | "xbox" | "facebook";
 
 export interface SocialData {
   platform: SocialPlatform;
@@ -151,6 +151,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       apple: "PC",
       playstation: "PS5",
       xbox: "Xbox Series X",
+      facebook: "PC",
     };
     const newUser: User = {
       id: Date.now().toString() + Math.random().toString(36).slice(2, 7),

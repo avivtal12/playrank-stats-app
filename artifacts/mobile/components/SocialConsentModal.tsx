@@ -72,6 +72,17 @@ const PLATFORM_CONFIG: Record<SocialPlatform, PlatformConfig> = {
       nickname: "SteelHawk_X",
     },
   },
+  facebook: {
+    icon: "facebook",
+    color: "#1877F2",
+    label: "Facebook",
+    bgColor: "#1877F2",
+    mockData: {
+      name: "Jordan Rivera",
+      email: "jordan.rivera@facebook.com",
+      nickname: "JordanR",
+    },
+  },
 };
 
 const PERMISSIONS = [
