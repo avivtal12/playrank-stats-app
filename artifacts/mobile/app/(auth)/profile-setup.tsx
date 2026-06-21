@@ -175,6 +175,9 @@ const GAMES = [
   { label: "NBA 2K25",  icon: "🏀", color: "#EA580C" },
   { label: "NBA 2K26",  icon: "🏀", color: "#F97316" },
   { label: "NBA 2K27",  icon: "🏀", color: "#FB923C" },
+  { label: "NFL 25",    icon: "🏈", color: "#15803D" },
+  { label: "NFL 26",    icon: "🏈", color: "#166534" },
+  { label: "NFL 27",    icon: "🏈", color: "#14532D" },
 ];
 
 const COUNTRIES = [
