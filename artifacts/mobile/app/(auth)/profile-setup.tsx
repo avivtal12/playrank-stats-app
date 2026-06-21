@@ -383,7 +383,7 @@ function PickerModal({
                   {item.flag ? (
                     <Text style={pStyles.flagEmoji}>{item.flag}</Text>
                   ) : item.logo ? (
-                    <View style={[pStyles.iconBadge, { backgroundColor: dotColor + "15" }]}>
+                    <View style={[pStyles.iconBadge, { backgroundColor: "#FFFFFF" }]}>
                       <Image source={item.logo} style={{ width: 36, height: 20 }} resizeMode="contain" />
                     </View>
                   ) : item.icon && PLATFORMS.find(p => p.label === item.label) ? (
@@ -853,7 +853,7 @@ export default function ProfileSetupScreen() {
             value={favoriteGame}
             onPress={() => setPicker("game")}
             prefix={gameObj ? (
-              <View style={[styles.rowIcon, { backgroundColor: gameObj.color + "22" }]}>
+              <View style={[styles.rowIcon, { backgroundColor: gameObj.logo ? "#FFFFFF" : gameObj.color + "22" }]}>
                 {gameObj.logo ? (
                   <Image source={gameObj.logo} style={{ width: 28, height: 16 }} resizeMode="contain" />
                 ) : (
