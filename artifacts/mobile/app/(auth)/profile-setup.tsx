@@ -271,7 +271,7 @@ export default function ProfileSetupScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: "images",
       allowsEditing: true,
-      aspect: [1, 1],
+      aspect: [3, 4],
       quality: 0.8,
       base64: true,
     });
@@ -292,7 +292,7 @@ export default function ProfileSetupScreen() {
     setLoadingPhoto(true);
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: true,
-      aspect: [1, 1],
+      aspect: [3, 4],
       quality: 0.8,
       base64: true,
     });
@@ -332,93 +332,90 @@ export default function ProfileSetupScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity
+            onPress={() => router.canGoBack() ? router.back() : router.replace("/")}
+            style={styles.backBtn}
+          >
             <Feather name="arrow-left" size={22} color={FG} />
           </TouchableOpacity>
           <Text style={styles.title}>Create Your Profile</Text>
           <View style={{ width: 40 }} />
         </View>
 
-        {/* ── Avatar ──────────────────────────────────────────────────────────── */}
-        <View style={styles.avatarSection}>
-          <TouchableOpacity onPress={handleAvatarTap} activeOpacity={0.85} style={styles.avatarWrap}>
-            {/* Outer glow ring */}
-            <LinearGradient
-              colors={[ringColors[0] + "88", ringColors[1] + "44"]}
-              style={styles.avatarGlow}
-              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-            />
-            {/* Solid gradient ring */}
-            <LinearGradient
-              colors={ringColors}
-              style={styles.avatarRing}
-              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-            >
-              <View style={styles.avatarInner}>
-                {loadingPhoto ? (
-                  <View style={styles.avatarPlaceholder}>
-                    <ActivityIndicator color={ringColors[0]} size="large" />
-                    <Text style={[styles.avatarStatusText, { color: MUTED }]}>Loading…</Text>
-                  </View>
-                ) : removingBg ? (
-                  <>
-                    {avatar && <Image source={{ uri: avatar }} style={[styles.avatarImage, { opacity: 0.4 }]} />}
-                    <View style={styles.avatarBgOverlay}>
-                      <ActivityIndicator color={ringColors[0]} size="large" />
-                      <Text style={[styles.avatarStatusText, { color: ringColors[0] }]}>
-                        Removing background…
-                      </Text>
-                    </View>
-                  </>
-                ) : avatar ? (
-                  <>
-                    <Image source={{ uri: avatar }} style={styles.avatarImage} />
-                    {teamObj && (
-                      <LinearGradient
-                        colors={["transparent", ringColors[0] + "55"]}
-                        style={styles.avatarOverlay}
-                        start={{ x: 0, y: 0.4 }}
-                        end={{ x: 0, y: 1 }}
-                      />
-                    )}
-                  </>
-                ) : (
-                  <View style={styles.avatarPlaceholder}>
-                    <Feather name="user" size={44} color={MUTED} />
-                    {teamObj && (
-                      <Text style={[styles.avatarHint, { color: ringColors[0] }]}>
-                        {teamObj.icon}
-                      </Text>
-                    )}
-                  </View>
-                )}
+        {/* ── Hero portrait ───────────────────────────────────────────────────── */}
+        <TouchableOpacity onPress={handleAvatarTap} activeOpacity={0.9} style={styles.heroWrap}>
+          {loadingPhoto ? (
+            <View style={styles.heroPlaceholder}>
+              <ActivityIndicator color={ringColors[0]} size="large" />
+              <Text style={[styles.heroStatusText, { color: MUTED }]}>Loading…</Text>
+            </View>
+          ) : removingBg ? (
+            <>
+              {avatar && (
+                <Image source={{ uri: avatar }} style={[styles.heroImage, { opacity: 0.35 }]} resizeMode="cover" />
+              )}
+              <View style={styles.heroOverlayCenter}>
+                <ActivityIndicator color={ringColors[0]} size="large" />
+                <Text style={[styles.heroStatusText, { color: ringColors[0] }]}>
+                  Removing background…
+                </Text>
               </View>
-            </LinearGradient>
-
-            {/* Camera badge */}
-            <LinearGradient
-              colors={ringColors}
-              style={styles.cameraBtn}
-              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-            >
-              <Feather name="camera" size={14} color="#fff" />
-            </LinearGradient>
-          </TouchableOpacity>
-
-          {/* Team badge below avatar */}
-          {teamObj && (
-            <View style={[styles.teamBadge, { borderColor: ringColors[0] + "55", backgroundColor: ringColors[0] + "18" }]}>
-              <Text style={styles.teamBadgeIcon}>{teamObj.icon}</Text>
-              <Text style={[styles.teamBadgeText, { color: ringColors[0] }]}>{teamObj.label}</Text>
+            </>
+          ) : avatar ? (
+            <>
+              <Image source={{ uri: avatar }} style={styles.heroImage} resizeMode="contain" />
+              {/* Bottom gradient fade to app background */}
+              <LinearGradient
+                colors={["transparent", BG]}
+                style={styles.heroFade}
+                start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }}
+              />
+              {/* Team-colored glow at bottom */}
+              {teamObj && (
+                <LinearGradient
+                  colors={[ringColors[0] + "00", ringColors[0] + "33"]}
+                  style={styles.heroTeamGlow}
+                  start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }}
+                />
+              )}
+            </>
+          ) : (
+            <View style={styles.heroPlaceholder}>
+              <LinearGradient
+                colors={[ringColors[0] + "22", ringColors[1] + "11"]}
+                style={StyleSheet.absoluteFill}
+              />
+              <View style={[styles.heroCameraCircle, { borderColor: ringColors[0] + "66" }]}>
+                <Feather name="camera" size={32} color={ringColors[0]} />
+              </View>
+              <Text style={[styles.heroPlaceholderText, { color: ringColors[0] }]}>
+                Tap to add your photo
+              </Text>
+              <Text style={styles.heroPlaceholderSub}>
+                Background removed automatically
+              </Text>
             </View>
           )}
 
-          {!avatar && !loadingPhoto && !removingBg && (
-            <Text style={styles.tapHint}>
-              Tap to add your photo — background will be removed automatically
-            </Text>
+          {/* Camera badge (always visible when photo is set) */}
+          {avatar && !removingBg && !loadingPhoto && (
+            <LinearGradient
+              colors={ringColors}
+              style={styles.heroCameraBtn}
+              start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            >
+              <Feather name="camera" size={15} color="#fff" />
+            </LinearGradient>
           )}
-        </View>
+
+          {/* Team badge overlay (bottom-left when photo is set) */}
+          {teamObj && avatar && !removingBg && (
+            <View style={[styles.heroTeamBadge, { backgroundColor: ringColors[0] + "EE" }]}>
+              <Text style={styles.heroTeamBadgeIcon}>{teamObj.icon}</Text>
+              <Text style={styles.heroTeamBadgeText}>{teamObj.label}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
 
         {/* ── Form rows ──────────────────────────────────────────────────────── */}
         <View style={styles.form}>
@@ -644,56 +641,62 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   title: { fontFamily: "Exo2_700Bold", fontSize: 18, color: FG, letterSpacing: 0.5 },
 
-  // Avatar
-  avatarSection: { alignItems: "center", paddingTop: 24, paddingBottom: 20 },
-  avatarWrap: { position: "relative", alignItems: "center", justifyContent: "center" },
-  avatarGlow: {
-    position: "absolute",
-    width: 140, height: 140, borderRadius: 70,
-    opacity: 0.35,
+  // Hero portrait
+  heroWrap: {
+    width: "100%", height: 280,
+    backgroundColor: "#0A0F16",
+    overflow: "hidden",
+    marginBottom: 20,
   },
-  avatarRing: {
-    width: 120, height: 120, borderRadius: 60, padding: 4,
+  heroImage: {
+    position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
+    width: "100%", height: "100%",
   },
-  avatarInner: {
-    flex: 1, borderRadius: 56, overflow: "hidden",
-    backgroundColor: CARD,
+  heroFade: {
+    position: "absolute", bottom: 0, left: 0, right: 0, height: 100,
   },
-  avatarImage: { width: "100%", height: "100%" },
-  avatarOverlay: {
-    position: "absolute", bottom: 0, left: 0, right: 0, height: 40,
+  heroTeamGlow: {
+    position: "absolute", bottom: 0, left: 0, right: 0, height: 140,
   },
-  avatarPlaceholder: {
+  heroPlaceholder: {
     flex: 1, alignItems: "center", justifyContent: "center",
-    backgroundColor: "#1C2433", gap: 4,
+    gap: 12, overflow: "hidden",
   },
-  avatarHint: { fontSize: 22, marginTop: 2 },
-  avatarBgOverlay: {
+  heroCameraCircle: {
+    width: 72, height: 72, borderRadius: 36,
+    borderWidth: 1.5,
+    alignItems: "center", justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.05)",
+  },
+  heroPlaceholderText: {
+    fontFamily: "Exo2_600SemiBold", fontSize: 15,
+  },
+  heroPlaceholderSub: {
+    fontFamily: "Exo2_400Regular", fontSize: 12, color: MUTED,
+  },
+  heroOverlayCenter: {
     position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
     alignItems: "center", justifyContent: "center",
-    backgroundColor: "rgba(13,17,23,0.65)", gap: 8,
+    backgroundColor: "rgba(13,17,23,0.6)", gap: 10,
   },
-  avatarStatusText: {
-    fontFamily: "Exo2_500Medium", fontSize: 11, textAlign: "center",
-    paddingHorizontal: 6,
+  heroStatusText: {
+    fontFamily: "Exo2_500Medium", fontSize: 12, textAlign: "center",
   },
-  cameraBtn: {
-    position: "absolute", bottom: 4, right: 4,
-    width: 32, height: 32, borderRadius: 16,
+  heroCameraBtn: {
+    position: "absolute", bottom: 14, right: 14,
+    width: 38, height: 38, borderRadius: 19,
     alignItems: "center", justifyContent: "center",
-    borderWidth: 2.5, borderColor: BG,
+    borderWidth: 2, borderColor: BG,
   },
-  teamBadge: {
+  heroTeamBadge: {
+    position: "absolute", bottom: 14, left: 14,
     flexDirection: "row", alignItems: "center", gap: 6,
-    marginTop: 12, paddingHorizontal: 14, paddingVertical: 6,
-    borderRadius: 20, borderWidth: 1,
+    paddingHorizontal: 10, paddingVertical: 5,
+    borderRadius: 14,
   },
-  teamBadgeIcon: { fontSize: 14 },
-  teamBadgeText: { fontFamily: "Exo2_600SemiBold", fontSize: 13 },
-  tapHint: {
-    marginTop: 10, fontFamily: "Exo2_400Regular",
-    fontSize: 12, color: MUTED, textAlign: "center",
-    paddingHorizontal: 40,
+  heroTeamBadgeIcon: { fontSize: 13 },
+  heroTeamBadgeText: {
+    fontFamily: "Exo2_700Bold", fontSize: 12, color: "#fff",
   },
 
   // Form
