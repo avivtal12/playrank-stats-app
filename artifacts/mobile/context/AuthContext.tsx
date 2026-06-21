@@ -167,7 +167,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       joinedAt: new Date().toISOString(),
       nickname: data.nickname,
       avatar: data.avatar,
-      profileComplete: true,
+      profileComplete: false,
     };
     await AsyncStorage.setItem(STORAGE_USERS, JSON.stringify([...users, newUser]));
     await AsyncStorage.setItem(STORAGE_CURRENT, newUser.id);

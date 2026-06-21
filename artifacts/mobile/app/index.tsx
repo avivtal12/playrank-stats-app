@@ -380,7 +380,7 @@ export default function SplashEntry() {
   const handleSocialAllow = async (data: SocialData) => {
     setConsentPlatform(null);
     await socialLogin(data);
-    router.replace("/(tabs)/");
+    router.replace("/(auth)/profile-setup");
   };
 
   const streamsOp = useSharedValue(1);
